@@ -5,9 +5,10 @@ import backend.Highscore;
 import backend.Song;
 import backend.Difficulty;
 import objects.HealthIcon;
+import flixel.FlxSprite;
+import flixel.text.FlxText;
 
-// Freeplay propio de 2 semanas (parte 1: fondos, tarjetas y canciones)
-class WeekSelectState extends MusicBeatState
+class WeekSelectState extends RecoveredBase
 {
 	static var week:Int = 0;
 
@@ -15,87 +16,110 @@ class WeekSelectState extends MusicBeatState
 	final songs = ['childs-play', 'suffering-siblings'];
 	final titles = ['Childs Play', 'Suffering Siblings'];
 	final icons = ['crack', 'max'];
+	final fonts = ['Loading.ttf', 'dash.ttf'];
+	final colors = ['AF66CE', '6BAA3C'];
 
 	// 0 = lista, 1 = week 1, 2 = week 2
 	final skies = ['semanas/cielotarde', 'week1/cielonoche', 'week2/cielooscuro'];
 	final grasses = ['semanas/cespedtarde', 'week1/cespednoche', 'week2/cespedoscuro'];
 	final cloudSets = ['semanas/nubetarde', 'week1/nubenoche', 'week2/nubeoscuro'];
 	// nombre, borde izquierdo, borde derecho, velocidad
-	final cloudData:Array<Array<Array<Dynamic>>> = [
+	final cloudInfo:Array<Array<Array<Dynamic>>> = [
 		[['tres', 61, 429, 16], ['uno', 405, 837, 26], ['cuatro', 464, 693, 11], ['dos', 448, 1088, 20]],
 		[['cuatro', 48, 524, 18], ['uno', 429, 805, 27], ['tres', 512, 775, 10], ['dos', 667, 1124, 22]],
 		[['cuatro', 3, 597, 15], ['uno', 454, 997, 25], ['tres', 519, 1053, 9], ['dos', 505, 1191, 19]]
 	];
 
 	var sky:FlxSprite;
+	var oldSky:FlxSprite;
 	var grass:FlxSprite;
+	var oldGrass:FlxSprite;
 	var clouds:Array<FlxSprite> = [];
+	var bars:Array<FlxSprite> = [];
+	var drops:Array<FlxSprite> = [];
 	var current:Int = 0;
+	var boost:Float = 0;
+	var boostDir:Int = 0;
 
-	var card:FlxSprite;
-	var icon:HealthIcon;
 	var title:FlxText;
-	var label:FlxText;
-	var scoreText:FlxText;
+	var items:Array<FlxSprite> = []; // todo lo que se borra al cambiar de vista
+	var card:FlxSprite;
+	var disc:FlxSprite;
+	var label:FlxSprite;
+	var portrait:FlxSprite;
+	var portraitSize:Float = 1;
+	var songText:FlxText;
+	var typed:Float = 0;
+
 	var inWeek:Bool = false;
-	var leaving:Bool = false;
+	var busy:Bool = false;
+	var spinning:Bool = false;
+	var flashIn:Float = 3;
 
 	override function create()
 	{
-		persistentUpdate = true;
-		PlayState.isStoryMode = false;
+		super.create();
 		WeekData.reloadWeekFiles(false);
 		Mods.loadTopMod();
 		Difficulty.list = ['Normal'];
 
-		sky = new FlxSprite();
-		add(sky);
+		sky = pic(null);
+		oldSky = pic(null);
 		for (i in 0...8)
 		{
-			var cloud = new FlxSprite();
+			var cloud = pic(null);
 			cloud.alpha = i > 3 ? 0.8 : 1;
 			clouds.push(cloud);
-			add(cloud);
 		}
-		grass = new FlxSprite();
-		add(grass);
-
-		card = new FlxSprite().loadGraphic(Paths.image('categoryLol'));
-		card.setGraphicSize(0, 320);
-		card.updateHitbox();
-		card.screenCenter();
-		add(card);
-
-		title = makeText(30, 64);
-		label = makeText(510, 52);
-		scoreText = makeText(580, 30);
+		for (i in 0...24)
+		{
+			var bar = pic('fpui/bar', 11 + i * 53, 540);
+			bar.alpha = 0.35;
+			bars.push(bar);
+		}
+		grass = pic(null);
+		oldGrass = pic(null);
+		for (i in 0...40)
+		{
+			var drop = new FlxSprite(FlxG.random.int(0, 1400), FlxG.random.int(-30, 720));
+			drop.makeGraphic(2, FlxG.random.int(16, 30), 0xFFBFD4FF);
+			drop.angle = 10;
+			drop.alpha = 0.45;
+			add(drop);
+			drops.push(drop);
+		}
+		title = txt('', 0, 28, 1280, 72);
 
 		setBackground(0);
-		refresh();
+		showList(0);
+		music('ambiente');
 
 		#if mobile
 		addVirtualPad('LEFT_RIGHT', 'A_B');
 		#end
-		super.create();
-	}
-
-	function makeText(y:Float, size:Int):FlxText
-	{
-		var text = new FlxText(0, y, FlxG.width, '', size);
-		text.setFormat(Paths.font('vcr.ttf'), size, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-		text.borderSize = 3;
-		add(text);
-		return text;
+		openCloud();
 	}
 
 	function setBackground(index:Int)
 	{
+		if (sky.graphic != null)
+		{
+			oldSky.loadGraphic(Paths.image('FONDO/cielo/' + skies[current]));
+			oldGrass.loadGraphic(Paths.image('FONDO/cesped/' + grasses[current]));
+		}
 		current = index;
 		sky.loadGraphic(Paths.image('FONDO/cielo/' + skies[index]));
 		grass.loadGraphic(Paths.image('FONDO/cesped/' + grasses[index]));
+		for (old in [oldSky, oldGrass])
+		{
+			FlxTween.cancelTweensOf(old);
+			old.visible = old.graphic != null; // la primera vez no hay fondo anterior
+			old.alpha = 1;
+			FlxTween.tween(old, {alpha: 0}, 0.7, {ease: FlxEase.quadInOut});
+		}
 		for (i in 0...8)
 		{
-			var data = cloudData[index][i % 4];
+			var data = cloudInfo[index][i % 4];
 			var left:Float = data[1];
 			var right:Float = data[2];
 			clouds[i].loadGraphic(Paths.image('FONDO/nubes/' + cloudSets[index] + data[0]));
@@ -105,80 +129,267 @@ class WeekSelectState extends MusicBeatState
 				clouds[i].x = (1280 + right - left) / 2;
 				if (left + clouds[i].x > 1280) clouds[i].x -= 1280 + right - left;
 			}
-			clouds[i].y = i > 3 ? [45, -40, 50, -35][i - 4] : 0;
 		}
+		for (drop in drops) drop.visible = index == 2;
+		for (bar in bars) bar.visible = index != 0;
 	}
 
-	function refresh()
+	function keep<T:FlxSprite>(s:T):T
 	{
-		card.visible = !inWeek;
-		title.text = inWeek ? names[week] : 'FREEPLAY';
-		label.text = inWeek ? titles[week] : '< ' + names[week] + ' >';
-		scoreText.text = 'PUNTOS: ' + Highscore.getScore(songs[week], 0);
+		items.push(s);
+		return s;
+	}
 
-		if (icon != null)
+	function clearItems()
+	{
+		for (s in items)
 		{
-			remove(icon);
-			icon.destroy();
-			icon = null;
+			FlxTween.cancelTweensOf(s);
+			FlxTween.cancelTweensOf(s.scale);
+			remove(s, true);
+			s.destroy();
 		}
-		if (inWeek)
+		items = [];
+		card = disc = label = portrait = null;
+		songText = null;
+		spinning = false;
+	}
+
+	// Cae desde arriba o sube desde abajo con rebote
+	function slide(s:FlxSprite, from:Float, delay:Float)
+	{
+		var y = s.y;
+		s.y = y + from;
+		FlxTween.tween(s, {y: y}, 0.45, {startDelay: delay, ease: FlxEase.backOut});
+	}
+
+	function showList(step:Int)
+	{
+		clearItems();
+		title.font = Paths.font('Loading.ttf');
+		title.text = 'FREEPLAY';
+
+		var ring = keep(pic('fpui/card_ring'));
+		ring.setGraphicSize(660, 340);
+		ring.updateHitbox();
+		ring.setPosition(310, 140);
+		card = keep(pic('categoryLol'));
+		card.setGraphicSize(640, 320);
+		card.updateHitbox();
+		card.setPosition(320, 150);
+		for (s in [ring, card])
 		{
-			icon = new HealthIcon(icons[week]);
-			icon.setGraphicSize(260, 260);
-			icon.updateHitbox();
-			icon.screenCenter();
-			add(icon);
+			if (step == 0) slide(s, -600, 0.1);
+			else
+			{
+				var x = s.x;
+				s.x = x + step * 720;
+				s.angle = step * 10;
+				FlxTween.tween(s, {x: x, angle: 0}, 0.45, {ease: FlxEase.backOut});
+			}
 		}
+
+		// El nombre salta letra por letra
+		var name = names[week];
+		var start = 640 - name.length * 26;
+		for (i in 0...name.length)
+		{
+			var letter = keep(txt(name.charAt(i), start + i * 52 - 4, 390, 60, 60));
+			letter.alpha = 0;
+			letter.y += 30;
+			FlxTween.tween(letter, {alpha: 1, y: 390}, 0.25, {startDelay: 0.1 + i * 0.04, ease: FlxEase.backOut});
+		}
+
+		var score = Highscore.getScore(songs[week], 0);
+		var rating = Highscore.getRating(songs[week], 0);
+		var grade = score <= 0 ? '-' : rating >= 0.95 ? 'S' : rating >= 0.9 ? 'A' : rating >= 0.8 ? 'B' : rating >= 0.7 ? 'C' : rating >= 0.6 ? 'D' : 'F';
+		var badge = keep(pic('fpui/circle', 903, 113));
+		badge.color = hex('222222');
+		var letterGrade = keep(txt(grade, 897, 130, 116, 64, grade == '-' ? 'numeros.ttf' : 'Loading.ttf'));
+		for (s in [badge, cast(letterGrade, FlxSprite)])
+		{
+			s.scale.set(2.5, 2.5);
+			s.alpha = 0;
+			FlxTween.tween(s, {alpha: 1}, 0.2, {startDelay: 0.45});
+			FlxTween.tween(s.scale, {x: 1, y: 1}, 0.2, {startDelay: 0.45});
+		}
+		keep(txt('PUNTOS', 290, 484, 300, 30));
+		keep(txt('PRECISION', 690, 484, 300, 30));
+		var pts = keep(txt('0', 290, 522, 300, 40, 'numeros.ttf'));
+		var acc = keep(txt('0%', 690, 522, 300, 40, 'numeros.ttf'));
+		FlxTween.num(0, 1, 0.6, null, function(p:Float)
+		{
+			if (!pts.exists) return;
+			pts.text = Std.string(Math.floor(score * p));
+			acc.text = Math.floor(rating * p * 100) + '%';
+		});
+	}
+
+	function showWeek()
+	{
+		clearItems();
+		title.font = Paths.font(fonts[week]);
+		title.text = names[week];
+		title.y = -130;
+		FlxTween.tween(title, {y: 28}, 0.35, {ease: FlxEase.backOut});
+
+		var pill = keep(pic('fpui/pill', 200, 292));
+		pill.color = FlxColor.BLACK;
+		pill.alpha = 0.65;
+		var x = pill.x;
+		pill.x -= 900;
+		FlxTween.tween(pill, {x: x}, 0.4, {startDelay: 0.15, ease: FlxEase.backOut});
+
+		songText = keep(txt(' ', 200, 303, 650, titles[week].length > 12 ? 38 : 56, fonts[week]));
+		songText.color = hex('FFE44D');
+		typed = -0.4;
+
+		var small = new HealthIcon(icons[week]);
+		small.setPosition(40, 259);
+		add(keep(small));
+		small.scale.set(0, 0);
+		FlxTween.tween(small.scale, {x: 1, y: 1}, 0.35, {startDelay: 0.5, ease: FlxEase.backOut});
+
+		disc = keep(pic('fpui/disc', 900, 200));
+		label = keep(pic('fpui/label', 980, 280));
+		label.color = hex(colors[week]);
+		var frame = keep(pic('fpui/frame', 890, 190));
+		frame.color = hex(colors[week]);
+		var face = new HealthIcon(icons[week]);
+		add(keep(face));
+		face.setGraphicSize(260, 260);
+		face.updateHitbox();
+		face.setPosition(900, 200);
+		portrait = face;
+		portraitSize = face.scale.x;
+		var needle = keep(pic('fpui/needle', 1090, 40));
+		needle.angle = -35;
+		for (s in [disc, label, frame, portrait, needle]) slide(s, -650, 0.5);
+
+		var scoreLabel = keep(txt('PUNTOS', 850, 480, 360, 28, fonts[week]));
+		var score = keep(txt(Std.string(Highscore.getScore(songs[week], 0)), 850, 516, 360, 36, 'numeros.ttf'));
+		var diff = keep(txt('NORMAL', 870, 143, 320, 36, fonts[week]));
+		for (s in [scoreLabel, score, diff])
+		{
+			s.alpha = 0;
+			FlxTween.tween(s, {alpha: 1}, 0.3, {startDelay: 0.85});
+		}
+
+		// Sale el disco y baja la aguja
+		var mine = disc;
+		new FlxTimer().start(1.1, function(_)
+		{
+			if (disc != mine || busy) return;
+			spinning = true;
+			FlxTween.tween(disc, {x: 1020}, 0.5, {ease: FlxEase.backOut});
+			FlxTween.tween(label, {x: 1100}, 0.5, {ease: FlxEase.backOut});
+			FlxTween.tween(needle, {angle: 0}, 0.35, {startDelay: 0.4});
+		});
+		new FlxTimer().start(0.6, function(_)
+		{
+			if (disc == mine && !busy) music(icons[week], 0.7);
+		});
 	}
 
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
+		beat(elapsed);
+		boost = Math.max(0, boost - elapsed * 2);
 
 		for (i in 0...8)
 		{
-			var data = cloudData[current][i % 4];
+			var data = cloudInfo[current][i % 4];
 			var left:Float = data[1];
 			var right:Float = data[2];
 			var speed:Float = data[3];
-			clouds[i].x += speed * elapsed;
+			clouds[i].x += (speed + boostDir * boost * 900) * elapsed;
 			if (left + clouds[i].x > 1280) clouds[i].x -= 1280 + right - left;
+			else if (right + clouds[i].x < 0) clouds[i].x += 1280 + right - left;
+			clouds[i].y = (i > 3 ? [45, -40, 50, -35][i - 4] : 0) - hit * 7;
+		}
+		grass.x = oldGrass.x = Math.sin(clock * (current == 2 ? 2.2 : 1.2)) * (current == 2 ? 11 : 6);
+		title.scale.set(1 + hit * 0.07, 1 + hit * 0.07);
+
+		if (current != 0)
+		{
+			for (i in 0...24)
+			{
+				var target = 540 - Math.min(200, level(Math.abs(i - 11.5) * 0.025) * 420);
+				bars[i].y += (target - bars[i].y) * (target < bars[i].y ? 0.5 : 0.15);
+			}
 		}
 
-		if (leaving) return;
+		if (current == 2)
+		{
+			for (i in 0...40)
+			{
+				var drop = drops[i];
+				var speed = 650 + (i % 5) * 70;
+				drop.x -= speed * 0.18 * elapsed;
+				drop.y += speed * elapsed;
+				if (drop.y > 720) drop.setPosition(FlxG.random.int(0, 1400), FlxG.random.int(-120, -30));
+			}
+			flashIn -= elapsed;
+			if (flashIn <= 0)
+			{
+				flashIn = FlxG.random.int(5, 10);
+				FlxG.camera.flash(0x59B9B4FF, 0.6);
+				new FlxTimer().start(0.5, function(_) sfx('trueno' + FlxG.random.int(1, 3), 0.8));
+			}
+		}
+
+		if (songText != null)
+		{
+			typed += elapsed;
+			var n = Std.int(Math.max(0, Math.min(1, typed / 0.35)) * titles[week].length);
+			songText.text = n > 0 ? titles[week].substr(0, n) : ' ';
+		}
+		if (portrait != null) portrait.scale.set(portraitSize * (1 + hit * 0.09), portraitSize * (1 + hit * 0.09));
+		if (spinning)
+		{
+			disc.angle += elapsed * (busy ? 720 : 120);
+			label.angle = disc.angle;
+		}
+
+		if (busy) return;
 
 		if (!inWeek && (controls.UI_LEFT_P || controls.UI_RIGHT_P))
 		{
+			var step = controls.UI_RIGHT_P ? 1 : -1;
 			week = 1 - week;
-			FlxG.sound.play(Paths.sound('scrollMenu'));
-			refresh();
+			boost = 1;
+			boostDir = -step;
+			sfx('scrollMenu');
+			showList(step);
 		}
 
 		if (controls.ACCEPT)
 		{
-			FlxG.sound.play(Paths.sound('confirmMenu'));
 			if (!inWeek)
 			{
+				sfx('confirmMenu');
 				inWeek = true;
 				setBackground(week + 1);
-				refresh();
+				showWeek();
 			}
 			else playSong();
 		}
 		else if (controls.BACK)
 		{
-			FlxG.sound.play(Paths.sound('cancelMenu'));
+			sfx('cancelMenu');
 			if (inWeek)
 			{
 				inWeek = false;
 				setBackground(0);
-				refresh();
+				showList(0);
+				music('ambiente');
 			}
 			else
 			{
-				leaving = true;
-				MusicBeatState.switchState(new MainMenuState());
+				busy = true;
+				if (RecoveredBase.cloudPath == null) RecoveredBase.cloudPath = 'FONDO/nubes/semanas/nubetardeuno';
+				closeCloud(function() MusicBeatState.switchState(new RecoveredMenuState()));
 			}
 		}
 	}
@@ -208,13 +419,20 @@ class WeekSelectState extends MusicBeatState
 		}
 		catch (e:haxe.Exception)
 		{
-			scoreText.text = 'ERROR: ' + e.message;
+			title.text = 'ERROR: ' + e.message;
 			return;
 		}
 
-		leaving = true;
-		LoadingState.prepareToSong();
-		LoadingState.loadAndSwitchState(new PlayState());
-		#if !SHOW_LOADING_SCREEN FlxG.sound.music.stop(); #end
+		busy = true;
+		sfx('entre');
+		if (FlxG.sound.music != null) FlxG.sound.music.fadeOut(0.4, 0);
+		FlxTween.tween(FlxG.camera, {zoom: 1.12}, 0.9, {ease: FlxEase.quadIn});
+		flixel.effects.FlxFlicker.flicker(songText, 1.1, 0.08);
+		FlxG.camera.fade(FlxColor.BLACK, 1.1, false, function()
+		{
+			LoadingState.prepareToSong();
+			LoadingState.loadAndSwitchState(new PlayState());
+			#if !SHOW_LOADING_SCREEN FlxG.sound.music.stop(); #end
+		});
 	}
 }

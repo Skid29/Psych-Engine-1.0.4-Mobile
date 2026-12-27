@@ -25,6 +25,9 @@ class RecoveredMenuState extends RecoveredBase
 	var startText:FlxText;
 	var ready:Bool = false;
 	var onTitle:Bool = false;
+	var profileBack:FlxSprite;
+	var profile:FlxSprite;
+	var profileText:FlxText;
 	var question:Array<FlxSprite> = []; // ventana de "salir"
 
 	function pickTheme()
@@ -69,6 +72,11 @@ class RecoveredMenuState extends RecoveredBase
 		gear.origin.set(100, 623);
 		exit = pic('MENU/salir');
 		exit.origin.set(1180, 630);
+		profileBack = new FlxSprite(1110, 20).makeGraphic(140, 140, 0x99000000);
+		add(profileBack);
+		profile = ProfileState.photo(ClientPrefs.data.profile, 1120, 25, 120);
+		add(profile);
+		profileText = txt('PERFIL', 1100, 128, 160, 26);
 		startText = txt('TOCA PARA EMPEZAR', 240, 560, 800, 44);
 		startText.visible = false;
 
@@ -149,6 +157,7 @@ class RecoveredMenuState extends RecoveredBase
 	{
 		super.update(elapsed);
 		beat(elapsed);
+		profile.visible = profileBack.visible = profileText.visible = !onTitle;
 
 		if (question.length > 0)
 		{
@@ -205,7 +214,13 @@ class RecoveredMenuState extends RecoveredBase
 		gear.angle = clock * 25;
 		exit.x = Math.sin(clock * 5) * 4;
 
-		if (controls.ACCEPT || tapped(650, 290, 1190, 470))
+		if (tapped(1110, 20, 1250, 165))
+		{
+			ready = false;
+			sfx('confirmMenu');
+			MusicBeatState.switchState(new ProfileState());
+		}
+		else if (controls.ACCEPT || tapped(650, 290, 1190, 470))
 		{
 			ready = false;
 			sfx('confirmMenu');

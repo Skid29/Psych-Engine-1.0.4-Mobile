@@ -27,7 +27,7 @@ class MobileArrows extends FlxBasic
 		for (i in 0...game.opponentStrums.length)
 		{
 			var strum = game.opponentStrums.members[i];
-			strum.setPosition(40 + i * 65, 50);
+			strum.setPosition(40 - ScreenFit.extra() + i * 65, 50);
 			strum.downScroll = false;
 			strum.scale.set(0.4, 0.4);
 		}
@@ -49,7 +49,7 @@ class MobileArrows extends FlxBasic
 		for (i in 0...game.playerStrums.length)
 			fix(game.playerStrums.members[i], PLAYER_X[i], FlxG.height - 175, 0.74, true);
 		for (i in 0...game.opponentStrums.length)
-			fix(game.opponentStrums.members[i], 40 + i * 65, 50, 0.4, false);
+			fix(game.opponentStrums.members[i], 40 - ScreenFit.extra() + i * 65, 50, 0.4, false);
 		for (note in game.notes.members)
 		{
 			if (note == null || !note.exists) continue;

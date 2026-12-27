@@ -1698,8 +1698,12 @@ class PlayState extends MusicBeatState
 	var freezeCamera:Bool = false;
 	var allowDebugKeys:Bool = true;
 
+	var usedAssist:Bool = false; // se usó botplay o práctica
+	var bestCombo:Int = 0;
 	override public function update(elapsed:Float)
 	{
+		if (cpuControlled || practiceMode) usedAssist = true;
+		if (combo > bestCombo) bestCombo = combo;
 		if(!inCutscene && !paused && !freezeCamera) {
 			FlxG.camera.followLerp = 0.04 * cameraSpeed * playbackRate;
 			var idleAnim:Bool = (boyfriend.getAnimationName().startsWith('idle') || boyfriend.getAnimationName().startsWith('danceLeft') || boyfriend.getAnimationName().startsWith('danceRight'));
@@ -2469,7 +2473,20 @@ class PlayState extends MusicBeatState
 			#if !switch
 			var percent:Float = ratingPercent;
 			if(Math.isNaN(percent)) percent = 0;
-			Highscore.saveScore(Song.loadedSongName, songScore, storyDifficulty, percent);
+			if (!usedAssist && !cpuControlled && !practiceMode)
+			{
+				Highscore.saveScore(Song.loadedSongName, songScore, storyDifficulty, percent);
+
+				// Estadísticas del perfil
+				var stats:Dynamic = FlxG.save.data.profileStats;
+				if (stats == null) stats = {wins: 0, sicks: 0, misses: 0, combo: 0};
+				stats.wins += 1;
+				stats.sicks += ratingsData[0].hits;
+				stats.misses += songMisses;
+				stats.combo = Std.int(Math.max(stats.combo, bestCombo));
+				FlxG.save.data.profileStats = stats;
+				FlxG.save.flush();
+			}
 			#end
 			playbackRate = 1;
 
@@ -2496,7 +2513,7 @@ class PlayState extends MusicBeatState
 					MusicBeatState.switchState(new StoryMenuState());
 
 					// if ()
-					if(!ClientPrefs.getGameplaySetting('practice') && !ClientPrefs.getGameplaySetting('botplay')) {
+					if(!usedAssist && !cpuControlled && !practiceMode) {
 						StoryMenuState.weekCompleted.set(WeekData.weeksList[storyWeek], true);
 						Highscore.saveWeekScore(WeekData.getWeekFileName(), campaignScore, storyDifficulty);
 

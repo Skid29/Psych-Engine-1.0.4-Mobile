@@ -17,6 +17,9 @@ class ScreenFit
 		hooked = true;
 		FlxG.signals.preDraw.add(update);
 		FlxG.signals.postDraw.add(effects);
+		FlxG.stage.addChild(new DebugDisplay());
+		// La resolución se aplica cuando la ventana ya está lista
+		haxe.Timer.delay(RenderQuality.apply, 500);
 	}
 
 	static function update()

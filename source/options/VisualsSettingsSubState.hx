@@ -161,11 +161,15 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		addOption(option);
 
 		var full:Option = new Option('Pantalla Completa',
-			'Quita los cuadros negros estirando el juego.',
+			'Se ve mas a los lados, sin cuadros negros y sin estirar.',
 			'fullScreenStretch',
 			BOOL);
-		full.onChange = states.ScreenFit.apply;
 		addOption(full);
+
+		addOption(new Option('Flechas FNF Mobile',
+			'Flechas abajo como FNF Mobile: se tocan directamente.',
+			'fnfArrows',
+			BOOL));
 
 		super();
 		add(notes);

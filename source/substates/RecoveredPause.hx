@@ -30,6 +30,10 @@ class RecoveredPause extends MusicBeatSubstate
 	var songTime:Float = 0;
 	var songVolume:Float = 1;
 	var cam:FlxCamera;
+	var back:FlxSprite;
+	var title:FlxText;
+	var side:Array<FlxSprite> = [];
+	var pop:Float = 0;
 
 	override function create()
 	{
@@ -38,7 +42,7 @@ class RecoveredPause extends MusicBeatSubstate
 		cameras = [cam];
 		font = Paths.formatToSongPath(Song.loadedSongName) == 'suffering-siblings' ? 'dash.ttf' : 'Loading.ttf';
 
-		var back = rect(0, 0, 1280, 720, 0xFF220033);
+		back = rect(-300, 0, 1880, 720, 0xFF220033);
 		back.alpha = 0;
 		FlxTween.tween(back, {alpha: 0.7}, 0.5);
 
@@ -49,18 +53,20 @@ class RecoveredPause extends MusicBeatSubstate
 			bars.push(bar);
 		}
 
-		var title = text('PAUSED', 0, -100, 960, 64);
-		FlxTween.tween(title, {y: 50}, 0.8, {ease: FlxEase.expoOut});
+		title = text('PAUSED', 0, -100, 960, 64);
+		title.scale.set(2, 2);
+		FlxTween.tween(title, {y: 50}, 0.6, {ease: FlxEase.backOut});
+		FlxTween.tween(title.scale, {x: 1, y: 1}, 0.6, {ease: FlxEase.quartOut});
 		for (i in 0...options.length)
 		{
-			var t = text(options[i], -600, 180 + i * 100, 600, 56);
+			var t = text(options[i], -700, 180 + i * 100, 600, 56);
 			t.alignment = LEFT;
 			texts.push(t);
 		}
 		highlight(true);
 
 		// Panel de la derecha
-		var side:Array<FlxSprite> = [rect(960, 0, 320, 720, 0xCC2E1245)];
+		side = [rect(960, 0, 320, 720, 0xCC2E1245)];
 		side.push(text('BOTPLAY', 960, 15, 320, 36));
 		bot = text('', 960, 65, 320, 36);
 		side.push(bot);
@@ -74,7 +80,7 @@ class RecoveredPause extends MusicBeatSubstate
 		var names = [game.dad.healthIcon, game.boyfriend.healthIcon];
 		for (i in 0...2)
 		{
-			var icon = new HealthIcon(names[i]);
+			var icon = new HealthIcon(names[i], i == 1); // el jugador mira al rival
 			icon.setPosition(975 + i * 140, 480);
 			icon.cameras = [cam];
 			add(icon);
@@ -82,12 +88,14 @@ class RecoveredPause extends MusicBeatSubstate
 			side.push(icon);
 		}
 		side.push(text(PlayState.SONG.song, 960, 640, 320, 30));
-		for (s in side)
+		for (i in 0...side.length)
 		{
+			var s = side[i];
 			var x = s.x;
-			s.x += 340;
-			FlxTween.tween(s, {x: x}, 0.5, {ease: FlxEase.quartOut});
+			s.x += 360;
+			FlxTween.tween(s, {x: x}, 0.55, {startDelay: i * 0.04, ease: FlxEase.backOut});
 		}
+		FlxTween.num(0, 1, 0.5, {startDelay: 0.4, ease: FlxEase.backOut}, function(v:Float) pop = v);
 		refreshPanel();
 
 		// La canción se apaga poco a poco
@@ -134,7 +142,10 @@ class RecoveredPause extends MusicBeatSubstate
 			var on = i == selected;
 			texts[i].color = on ? FlxColor.YELLOW : FlxColor.WHITE;
 			FlxTween.cancelTweensOf(texts[i]);
-			FlxTween.tween(texts[i], {x: on ? 140 : 80, alpha: on ? 1 : 0.6}, entering ? 0.5 + i * 0.1 : 0.3, {ease: FlxEase.quartOut});
+			FlxTween.tween(texts[i], {x: on ? 140 : 80, alpha: on ? 1 : 0.6}, entering ? 0.5 : 0.25,
+				{startDelay: entering ? 0.1 + i * 0.09 : 0, ease: FlxEase.backOut});
+			FlxTween.cancelTweensOf(texts[i].scale);
+			FlxTween.tween(texts[i].scale, {x: on ? 1.12 : 1, y: on ? 1.12 : 1}, 0.25, {ease: FlxEase.backOut});
 		}
 	}
 
@@ -170,16 +181,17 @@ class RecoveredPause extends MusicBeatSubstate
 			#if FLX_PITCH FlxG.sound.music.pitch = PlayState.instance.playbackRate * (1 - 0.4 * fade); #end
 			if (fade >= 1) FlxG.sound.music.pause();
 		}
-		if (pauseMusic.volume < 0.8) pauseMusic.volume += elapsed * 0.1;
+		if (!leaving && pauseMusic.volume < 0.8) pauseMusic.volume += elapsed * 0.1;
 
 		for (i in 0...bars.length)
 		{
+			if (leaving) break;
 			var target = 720 - (8 + Math.min(160, RecoveredBase.levelOf(pauseMusic, i * 0.03) * 420));
 			bars[i].y += (target - bars[i].y) * Math.min(1, elapsed * 18);
 		}
 		disc.angle = label.angle = clock * 90;
 		var jump = 1 - (clock * 100 / 60) % 1;
-		for (icon in icons) icon.scale.set(1 + 0.18 * jump * jump, 1 + 0.18 * jump * jump);
+		for (icon in icons) icon.scale.set(pop * (1 + 0.18 * jump * jump), pop * (1 + 0.18 * jump * jump));
 
 		if (leaving || Stickers.busy) return;
 
@@ -249,6 +261,33 @@ class RecoveredPause extends MusicBeatSubstate
 		}
 
 		leaving = true;
+		animateOut(run);
+	}
+
+	// Todo sale de la pantalla antes de hacer lo elegido
+	function animateOut(done:Void->Void)
+	{
+		for (i in 0...texts.length)
+		{
+			FlxTween.cancelTweensOf(texts[i]);
+			FlxTween.tween(texts[i], {x: -700, alpha: 0}, 0.3, {startDelay: i * 0.04, ease: FlxEase.backIn});
+		}
+		for (s in side)
+		{
+			FlxTween.cancelTweensOf(s);
+			FlxTween.tween(s, {x: s.x + 360}, 0.4, {ease: FlxEase.backIn});
+		}
+		for (bar in bars) FlxTween.tween(bar, {y: 720}, 0.35, {ease: FlxEase.quadIn});
+		FlxTween.cancelTweensOf(title);
+		FlxTween.tween(title, {y: -110}, 0.35, {ease: FlxEase.backIn});
+		FlxTween.cancelTweensOf(back);
+		FlxTween.tween(back, {alpha: 0}, 0.5);
+		FlxTween.tween(pauseMusic, {volume: 0}, 0.45, {onComplete: function(_) done()});
+	}
+
+	function run()
+	{
+		var game = PlayState.instance;
 		restoreSong();
 		pauseMusic.stop();
 		switch (options[selected])

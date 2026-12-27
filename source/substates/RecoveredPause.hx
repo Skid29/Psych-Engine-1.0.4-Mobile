@@ -1,0 +1,294 @@
+package substates;
+
+import flixel.FlxSprite;
+import flixel.text.FlxText;
+import backend.WeekData;
+import backend.Song;
+import objects.HealthIcon;
+import options.OptionsState;
+import states.Stickers;
+import states.RecoveredBase;
+
+// Menú de pausa propio
+class RecoveredPause extends MusicBeatSubstate
+{
+	final options = ['RESUME', 'RESTART', 'OPTIONS', 'CHART EDITOR', 'EXIT'];
+
+	var selected:Int = 0;
+	var font:String;
+	var clock:Float = 0;
+	var texts:Array<FlxText> = [];
+	var bars:Array<FlxSprite> = [];
+	var icons:Array<HealthIcon> = [];
+	var disc:FlxSprite;
+	var label:FlxSprite;
+	var bot:FlxText;
+	var practice:FlxText;
+	var pauseMusic:FlxSound;
+	var question:Array<FlxSprite> = [];
+	var leaving:Bool = false;
+	var songTime:Float = 0;
+	var songVolume:Float = 1;
+	var cam:FlxCamera;
+
+	override function create()
+	{
+		var game = PlayState.instance;
+		cam = game.camOther;
+		cameras = [cam];
+		font = Paths.formatToSongPath(Song.loadedSongName) == 'suffering-siblings' ? 'dash.ttf' : 'Loading.ttf';
+
+		var back = rect(0, 0, 1280, 720, 0xFF220033);
+		back.alpha = 0;
+		FlxTween.tween(back, {alpha: 0.7}, 0.5);
+
+		for (i in 0...12)
+		{
+			var bar = rect(i * 80, 720, 74, 160, 0xFF8A4FBF);
+			bar.alpha = 0.8;
+			bars.push(bar);
+		}
+
+		var title = text('PAUSED', 0, -100, 960, 64);
+		FlxTween.tween(title, {y: 50}, 0.8, {ease: FlxEase.expoOut});
+		for (i in 0...options.length)
+		{
+			var t = text(options[i], -600, 180 + i * 100, 600, 56);
+			t.alignment = LEFT;
+			texts.push(t);
+		}
+		highlight(true);
+
+		// Panel de la derecha
+		var side:Array<FlxSprite> = [rect(960, 0, 320, 720, 0xCC2E1245)];
+		side.push(text('BOTPLAY', 960, 15, 320, 36));
+		bot = text('', 960, 65, 320, 36);
+		side.push(bot);
+		side.push(text('PRACTICE', 960, 140, 320, 32));
+		practice = text('', 960, 190, 320, 36);
+		side.push(practice);
+		disc = picture('disco', 1035, 285);
+		label = picture('etiqueta', 1035, 285);
+		side.push(disc);
+		side.push(label);
+		var names = [game.dad.healthIcon, game.boyfriend.healthIcon];
+		for (i in 0...2)
+		{
+			var icon = new HealthIcon(names[i]);
+			icon.setPosition(975 + i * 140, 480);
+			icon.cameras = [cam];
+			add(icon);
+			icons.push(icon);
+			side.push(icon);
+		}
+		side.push(text(PlayState.SONG.song, 960, 640, 320, 30));
+		for (s in side)
+		{
+			var x = s.x;
+			s.x += 340;
+			FlxTween.tween(s, {x: x}, 0.5, {ease: FlxEase.quartOut});
+		}
+		refreshPanel();
+
+		// La canción se apaga poco a poco
+		if (!game.startingSong && FlxG.sound.music != null)
+		{
+			songTime = FlxG.sound.music.time;
+			songVolume = FlxG.sound.music.volume;
+			FlxG.sound.music.resume();
+		}
+		pauseMusic = FlxG.sound.play(Paths.sound('pausa'), 0.05, true);
+		super.create();
+	}
+
+	function rect(x:Float, y:Float, width:Int, height:Int, color:FlxColor):FlxSprite
+	{
+		var s = new FlxSprite(x, y).makeGraphic(width, height, color);
+		s.cameras = [cam];
+		add(s);
+		return s;
+	}
+
+	function picture(path:String, x:Float, y:Float):FlxSprite
+	{
+		var s = new FlxSprite(x, y).loadGraphic(Paths.image(path));
+		s.cameras = [cam];
+		add(s);
+		return s;
+	}
+
+	function text(value:String, x:Float, y:Float, width:Float, size:Int):FlxText
+	{
+		var t = new FlxText(x, y, width, value, size);
+		t.setFormat(Paths.font(font), size, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		t.borderSize = 3;
+		t.cameras = [cam];
+		add(t);
+		return t;
+	}
+
+	function highlight(entering:Bool = false)
+	{
+		for (i in 0...texts.length)
+		{
+			var on = i == selected;
+			texts[i].color = on ? FlxColor.YELLOW : FlxColor.WHITE;
+			FlxTween.cancelTweensOf(texts[i]);
+			FlxTween.tween(texts[i], {x: on ? 140 : 80, alpha: on ? 1 : 0.6}, entering ? 0.5 + i * 0.1 : 0.3, {ease: FlxEase.quartOut});
+		}
+	}
+
+	function refreshPanel()
+	{
+		var game = PlayState.instance;
+		bot.text = game.cpuControlled ? 'ON' : 'OFF';
+		practice.text = game.practiceMode ? 'ON' : 'OFF';
+		game.botplayTxt.visible = game.cpuControlled;
+	}
+
+	function restoreSong()
+	{
+		var music = FlxG.sound.music;
+		if (PlayState.instance.startingSong || music == null) return;
+		music.pause();
+		music.time = songTime;
+		music.volume = songVolume;
+		#if FLX_PITCH music.pitch = PlayState.instance.playbackRate; #end
+	}
+
+	var fade:Float = 0;
+
+	override function update(elapsed:Float)
+	{
+		super.update(elapsed);
+		clock += elapsed;
+
+		if (!leaving && fade < 1 && !PlayState.instance.startingSong && FlxG.sound.music != null)
+		{
+			fade = Math.min(1, fade + elapsed / 2);
+			FlxG.sound.music.volume = songVolume * (1 - fade);
+			#if FLX_PITCH FlxG.sound.music.pitch = PlayState.instance.playbackRate * (1 - 0.4 * fade); #end
+			if (fade >= 1) FlxG.sound.music.pause();
+		}
+		if (pauseMusic.volume < 0.8) pauseMusic.volume += elapsed * 0.1;
+
+		for (i in 0...bars.length)
+		{
+			var target = 720 - (8 + Math.min(160, RecoveredBase.levelOf(pauseMusic, i * 0.03) * 420));
+			bars[i].y += (target - bars[i].y) * Math.min(1, elapsed * 18);
+		}
+		disc.angle = label.angle = clock * 90;
+		var jump = 1 - (clock * 100 / 60) % 1;
+		for (icon in icons) icon.scale.set(1 + 0.18 * jump * jump, 1 + 0.18 * jump * jump);
+
+		if (leaving || Stickers.busy) return;
+
+		var touched = FlxG.mouse.justPressed;
+		var point = FlxG.mouse.getScreenPosition(cam);
+
+		if (question.length > 0)
+		{
+			if (touched && point.y > 380 && point.y < 500 && point.x > 340 && point.x < 600) quit();
+			else if (controls.BACK || (touched && point.y > 380 && point.y < 500 && point.x > 680 && point.x < 940))
+			{
+				for (s in question)
+				{
+					remove(s, true);
+					s.destroy();
+				}
+				question = [];
+			}
+			return;
+		}
+
+		if (controls.UI_UP_P || controls.UI_DOWN_P)
+		{
+			selected = FlxMath.wrap(selected + (controls.UI_UP_P ? -1 : 1), 0, options.length - 1);
+			FlxG.sound.play(Paths.sound('scrollMenu'));
+			highlight();
+		}
+		if (touched)
+		{
+			if (point.x >= 960)
+			{
+				var game = PlayState.instance;
+				if (point.y < 120) game.cpuControlled = !game.cpuControlled;
+				else if (point.y < 250) game.practiceMode = !game.practiceMode;
+				else return;
+				FlxG.sound.play(Paths.sound('scrollMenu'));
+				refreshPanel();
+				return;
+			}
+			for (i in 0...options.length)
+			{
+				if (point.x > 60 && point.x < 700 && point.y > 170 + i * 100 && point.y < 260 + i * 100)
+				{
+					selected = i;
+					highlight();
+					choose();
+					return;
+				}
+			}
+		}
+		else if (controls.ACCEPT) choose();
+	}
+
+	function choose()
+	{
+		var game = PlayState.instance;
+		FlxG.sound.play(Paths.sound('scrollMenu'));
+		if (options[selected] == 'EXIT')
+		{
+			question.push(rect(0, 0, 1280, 720, 0xDD000000));
+			question.push(text('SEGURO QUIERES SALIR?', 0, 250, 1280, 48));
+			question.push(rect(340, 390, 260, 100, 0xFFD64550));
+			question.push(text('SI', 340, 415, 260, 48));
+			question.push(rect(680, 390, 260, 100, 0xFF4C9A4C));
+			question.push(text('NO', 680, 415, 260, 48));
+			return;
+		}
+
+		leaving = true;
+		restoreSong();
+		pauseMusic.stop();
+		switch (options[selected])
+		{
+			case 'RESUME':
+				close();
+			case 'RESTART':
+				game.add(new states.Rewind());
+				close();
+			case 'OPTIONS':
+				game.paused = true;
+				game.vocals.volume = 0;
+				game.canResync = false;
+				MusicBeatState.switchState(new OptionsState());
+				if (ClientPrefs.data.pauseMusic != 'None')
+					FlxG.sound.playMusic(Paths.music(Paths.formatToSongPath(ClientPrefs.data.pauseMusic)), 0.5);
+				OptionsState.onPlayState = true;
+			case 'CHART EDITOR':
+				game.openChartEditor();
+		}
+	}
+
+	function quit()
+	{
+		var game = PlayState.instance;
+		leaving = true;
+		pauseMusic.stop();
+		PlayState.deathCounter = 0;
+		PlayState.seenCutscene = false;
+		PlayState.changedDifficulty = false;
+		PlayState.chartingMode = false;
+		game.canResync = false;
+		FlxG.camera.followLerp = 0;
+		Mods.loadTopMod();
+		Stickers.toFreeplay();
+	}
+
+	override function destroy()
+	{
+		if (pauseMusic != null) pauseMusic.stop();
+		super.destroy();
+	}
+}

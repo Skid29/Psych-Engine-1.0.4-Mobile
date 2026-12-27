@@ -52,11 +52,19 @@ class RecoveredBase extends MusicBeatState
 			FlxG.sound.play(Paths.sound(name), volume);
 	}
 
+	static var lastName:String = null;
+	static var lastLength:Float = 0;
+
 	function music(name:String, volume:Float = 0.8)
 	{
+		// Si ya está sonando esa canción, sigue sin reiniciarse
+		var now = FlxG.sound.music;
+		if (now != null && now.playing && name == lastName && Math.abs(now.length - lastLength) < 1) return;
 		if (!Paths.fileExists('music/' + name + '.ogg', AssetType.SOUND)) return;
 		FlxG.sound.playMusic(Paths.music(name), 0);
 		FlxG.sound.music.fadeIn(1, 0, volume);
+		lastName = name;
+		lastLength = FlxG.sound.music.length;
 	}
 
 	// Volumen real del audio que está sonando, con un retraso en segundos

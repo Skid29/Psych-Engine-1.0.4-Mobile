@@ -25,6 +25,7 @@ class RecoveredMenuState extends RecoveredBase
 	var startText:FlxText;
 	var ready:Bool = false;
 	var onTitle:Bool = false;
+	var question:Array<FlxSprite> = []; // ventana de "salir"
 
 	function pickTheme()
 	{
@@ -116,10 +117,55 @@ class RecoveredMenuState extends RecoveredBase
 	function tapped(x1:Float, y1:Float, x2:Float, y2:Float):Bool
 		return FlxG.mouse.justPressed && FlxG.mouse.x >= x1 && FlxG.mouse.x <= x2 && FlxG.mouse.y >= y1 && FlxG.mouse.y <= y2;
 
+	function box(x:Float, y:Float, width:Int, height:Int, color:FlxColor)
+	{
+		var s = new FlxSprite(x, y).makeGraphic(width, height, color);
+		add(s);
+		question.push(s);
+	}
+
+	function askExit()
+	{
+		box(0, 0, 1280, 720, 0xAA000000);
+		box(260, 190, 760, 340, 0xFF2B1B3D);
+		question.push(txt('SEGURO QUIERES SALIR?', 280, 250, 720, 48));
+		box(340, 390, 260, 100, 0xFFD64550);
+		question.push(txt('SI', 340, 415, 260, 48));
+		box(680, 390, 260, 100, 0xFF4C9A4C);
+		question.push(txt('NO', 680, 415, 260, 48));
+	}
+
+	function closeQuestion()
+	{
+		for (s in question)
+		{
+			remove(s, true);
+			s.destroy();
+		}
+		question = [];
+	}
+
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
 		beat(elapsed);
+
+		if (question.length > 0)
+		{
+			if (tapped(340, 390, 600, 490))
+			{
+				closeQuestion();
+				ready = false;
+				sfx('confirmMenu');
+				FlxG.camera.fade(FlxColor.BLACK, 0.5, false, function() lime.system.System.exit(0));
+			}
+			else if (controls.BACK || tapped(680, 390, 940, 490))
+			{
+				closeQuestion();
+				sfx('cancelMenu');
+			}
+			return;
+		}
 
 		for (i in 0...3)
 		{
@@ -181,9 +227,8 @@ class RecoveredMenuState extends RecoveredBase
 		}
 		else if (controls.BACK || tapped(1100, 550, 1260, 710))
 		{
-			ready = false;
-			sfx('cancelMenu');
-			FlxG.camera.fade(FlxColor.BLACK, 0.5, false, function() lime.system.System.exit(0));
+			sfx('scrollMenu');
+			askExit();
 		}
 	}
 }

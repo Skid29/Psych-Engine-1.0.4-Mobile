@@ -27,7 +27,7 @@ class Stickers extends Sprite
 	{
 		if (busy) return;
 		busy = true;
-		FlxG.addChildBelowMouse(new Stickers(function()
+		FlxG.stage.addChild(new Stickers(function()
 		{
 			Mods.loadTopMod();
 			FlxTransitionableState.skipNextTransIn = true;
@@ -89,6 +89,9 @@ class Stickers extends Sprite
 		var now = openfl.Lib.getTimer();
 		clock += Math.min(0.05, (now - last) / 1000);
 		last = now;
+		// Siempre por delante del juego, alineados con su pantalla
+		x = FlxG.game.x;
+		y = FlxG.game.y;
 		scaleX = FlxG.scaleMode.scale.x;
 		scaleY = FlxG.scaleMode.scale.y;
 

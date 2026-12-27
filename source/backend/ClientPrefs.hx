@@ -16,6 +16,9 @@ import states.TitleState;
 	public var autoPause:Bool = true;
 	public var antialiasing:Bool = true;
 	public var fullScreenStretch:Bool = false;
+	public var fnfArrows:Bool = false;
+	public var openFreeplay:Bool = false; // botones del menu de opciones
+	public var openMods:Bool = false;
 	public var noteSkin:String = 'Default';
 	public var splashSkin:String = 'Psych';
 	public var splashAlpha:Float = 0.6;

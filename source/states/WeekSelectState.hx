@@ -55,6 +55,7 @@ class WeekSelectState extends RecoveredBase
 	var busy:Bool = false;
 	var spinning:Bool = false;
 	var flashIn:Float = 3;
+	var rainSound:FlxSound;
 
 	override function create()
 	{
@@ -131,6 +132,13 @@ class WeekSelectState extends RecoveredBase
 			}
 		}
 		for (drop in drops) drop.visible = index == 2;
+		if (rainSound != null)
+		{
+			rainSound.stop();
+			rainSound = null;
+		}
+		if (index == 2 && Paths.fileExists('sounds/lluvia.ogg', openfl.utils.AssetType.SOUND))
+			rainSound = FlxG.sound.play(Paths.sound('lluvia'), 0.35, true);
 		for (bar in bars) bar.visible = index != 0;
 	}
 

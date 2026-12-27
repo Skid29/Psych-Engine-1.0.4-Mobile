@@ -142,6 +142,12 @@ class LoadingState extends MusicBeatState
 		}
 		#end
 
+		// Pantalla de carga propia
+		buildRecovered();
+		stateChangeDelay = 1.5; // para que se alcance a ver
+		super.create();
+		return;
+
 		#if PSYCH_WATERMARKS // PSYCH LOADING SCREEN
 		var bg = new FlxSprite().loadGraphic(Paths.image('menuDesat'));
 		bg.antialiasing = ClientPrefs.data.antialiasing;
@@ -209,7 +215,7 @@ class LoadingState extends MusicBeatState
 				}
 				else stateChangeDelay = Math.max(0, stateChangeDelay - elapsed);
 			}
-			intendedPercent = loaded / loadMax;
+			intendedPercent = loadMax > 0 ? loaded / loadMax : 1;
 		}
 
 		if (curPercent != intendedPercent)
@@ -228,6 +234,9 @@ class LoadingState extends MusicBeatState
 			return;
 		}
 		#end
+
+		updateRecovered(elapsed);
+		return;
 
 		#if PSYCH_WATERMARKS // PSYCH LOADING SCREEN
 		timePassed += elapsed;
@@ -315,8 +324,127 @@ class LoadingState extends MusicBeatState
 	#end
 	
 	var finishedLoading:Bool = false;
+	var rcClouds:Array<FlxSprite> = [];
+	var rcLetters:Array<FlxText> = [];
+	var rcCloud:String;
+	var rcBig:Array<Float>;
+	var rcColor:FlxColor;
+	var rcClock:Float = 0;
+	var rcOutro:Bool = false;
+	var rcDone:Bool = false;
+
+	function rcPicture(path:String):FlxSprite
+	{
+		var s = new FlxSprite().loadGraphic(Paths.image(path));
+		addBehindBar(s);
+		return s;
+	}
+
+	function rcWord(word:String, color:FlxColor)
+	{
+		for (old in rcLetters) old.visible = false;
+		rcLetters = [];
+		var start = 640 - word.length * 26;
+		for (i in 0...word.length)
+		{
+			var t = new FlxText(start + i * 52, 570, 60, word.charAt(i), 64);
+			t.setFormat(Paths.font(word.charAt(i) == '.' ? 'LoadingDot.ttf' : 'Loading.ttf'), 64, color, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+			t.borderSize = 4;
+			add(t);
+			rcLetters.push(t);
+		}
+	}
+
+	function buildRecovered()
+	{
+		var hour = Date.now().getHours();
+		var folder = 'semanas/nubetarde';
+		var sky = 'semanas/cielotarde';
+		var grass = 'semanas/cespedtarde';
+		rcBig = [621, 365];
+		rcColor = 0xFFFC9681;
+		if (hour >= 19)
+		{
+			folder = 'week1/nubenoche'; sky = 'week1/cielonoche'; grass = 'week1/cespednoche';
+			rcBig = [590, 374]; rcColor = 0xFF5C1797;
+		}
+		else if (hour < 6)
+		{
+			folder = 'week2/nubeoscuro'; sky = 'week2/cielooscuro'; grass = 'week2/cespedoscuro';
+			rcBig = [614, 377]; rcColor = 0xFF2E0D4C;
+		}
+		rcCloud = 'FONDO/nubes/' + folder + 'uno';
+
+		var back = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
+		addBehindBar(back);
+		rcPicture('FONDO/cielo/' + sky);
+		for (name in ['cuatro', 'tres', 'dos']) rcClouds.push(rcPicture('FONDO/nubes/' + folder + name));
+		rcPicture('FONDO/cesped/' + grass);
+
+		var bf = FlxG.random.bool(50);
+		var runner = new FlxSprite(bf ? 1000 : 1020, bf ? 445 : 400);
+		runner.frames = Paths.getSparrowAtlas(bf ? 'loading/bf' : 'loading/gf');
+		runner.animation.addByPrefix('run', 'run', 24, true);
+		runner.animation.play('run');
+		runner.scale.set(0.3, 0.3);
+		runner.updateHitbox();
+		addBehindBar(runner);
+
+		rcWord('LOADING...', FlxColor.WHITE);
+	}
+
+	function updateRecovered(elapsed:Float)
+	{
+		rcClock += elapsed;
+		for (i in 0...rcClouds.length)
+		{
+			rcClouds[i].x += (30 + i * 12) * elapsed;
+			if (rcClouds[i].x > 800) rcClouds[i].x = -1100;
+		}
+		for (i in 0...rcLetters.length)
+		{
+			var wave = Math.max(0, Math.sin(rcClock * 6 - i * 0.7));
+			rcLetters[i].y = 570 - wave * 22;
+			rcLetters[i].scale.set(1 - wave * 0.08, 1 + wave * 0.15);
+		}
+	}
+
+	// Cuando ya cargó todo: "COMPLETED!" y la nube tapa la pantalla
+	function rcFinish()
+	{
+		rcOutro = true;
+		bar.scale.x = barWidth;
+		bar.updateHitbox();
+		curPercent = intendedPercent = 1;
+		rcWord('COMPLETED!', 0xFFFFE44D);
+
+		new FlxTimer().start(0.8, function(_)
+		{
+			var cloud = new FlxSprite(640 - rcBig[0], 360 - rcBig[1]).loadGraphic(Paths.image(rcCloud));
+			cloud.origin.set(rcBig[0], rcBig[1]);
+			cloud.scale.set(0, 0);
+			add(cloud);
+			var cover = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.WHITE);
+			cover.color = rcColor;
+			cover.alpha = 0;
+			add(cover);
+			FlxTween.tween(cloud.scale, {x: 9, y: 13}, 0.7, {ease: FlxEase.quadIn});
+			FlxTween.tween(cover, {alpha: 1}, 0.3, {startDelay: 0.4, onComplete: function(_)
+			{
+				rcDone = true;
+				onLoad();
+			}});
+		});
+	}
+
 	function onLoad()
 	{
+		if (!rcDone)
+		{
+			transitioning = true;
+			if (!rcOutro) rcFinish();
+			return;
+		}
 		_loaded();
 
 		if (stopMusic && FlxG.sound.music != null)

@@ -107,7 +107,13 @@ class TitleState extends MusicBeatState
 			MusicBeatState.switchState(new FlashingState());
 		}
 		else
-			startIntro();
+		{
+			// Se salta la intro original: directo al menú propio
+			initialized = true;
+			FlxTransitionableState.skipNextTransIn = true;
+			FlxTransitionableState.skipNextTransOut = true;
+			MusicBeatState.switchState(new states.RecoveredMenuState());
+		}
 		#end
 	}
 

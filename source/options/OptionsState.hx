@@ -55,6 +55,8 @@ class OptionsState extends MusicBeatState
 
 		bg.screenCenter();
 		add(bg);
+		bg.visible = false;
+		add(new states.GardenBackground());
 
 		grpOptions = new FlxTypedGroup<Alphabet>();
 		add(grpOptions);
@@ -78,6 +80,21 @@ class OptionsState extends MusicBeatState
 
 		changeSelection();
 		ClientPrefs.saveSettings();
+
+		// Animación de entrada
+		FlxG.camera.zoom = 1.18;
+		FlxTween.tween(FlxG.camera, {zoom: 1}, 0.6, {ease: FlxEase.quartOut});
+		for (num => item in grpOptions.members)
+		{
+			var x = item.x;
+			item.x += (num % 2 == 0) ? -900 : 900;
+			FlxTween.tween(item, {x: x}, 0.5, {startDelay: num * 0.06, ease: FlxEase.backOut});
+		}
+		for (arrow in [selectorLeft, selectorRight])
+		{
+			arrow.visible = false;
+			new FlxTimer().start(0.8, function(_) arrow.visible = true);
+		}
 
 		super.create();
 	}

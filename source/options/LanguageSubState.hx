@@ -18,6 +18,8 @@ class LanguageSubState extends MusicBeatSubstate
 		bg.antialiasing = ClientPrefs.data.antialiasing;
 		bg.screenCenter();
 		add(bg);
+		bg.visible = false;
+		add(new states.GardenBackground());
 		add(grpLanguages);
 
 		languages.push(ClientPrefs.defaultData.language); //English (US)

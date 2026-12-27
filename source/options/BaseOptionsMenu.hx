@@ -50,6 +50,8 @@ class BaseOptionsMenu extends MusicBeatSubstate
 		bg.screenCenter();
 		bg.antialiasing = ClientPrefs.data.antialiasing;
 		add(bg);
+		bg.visible = false;
+		add(new states.GardenBackground());
 
 		// avoids lagspikes while scrolling through menus!
 		grpOptions = new FlxTypedGroup<Alphabet>();
@@ -113,6 +115,8 @@ class BaseOptionsMenu extends MusicBeatSubstate
 		#end
 		
 		changeSelection();
+		FlxG.camera.zoom = 1.12;
+		FlxTween.tween(FlxG.camera, {zoom: 1}, 0.4, {ease: FlxEase.quartOut});
 		reloadCheckboxes();
 	}
 

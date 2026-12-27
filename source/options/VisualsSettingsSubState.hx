@@ -166,6 +166,31 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 			BOOL);
 		addOption(full);
 
+		var quality:Option = new Option('Resolucion',
+			'Baja la resolucion real para mejorar el rendimiento.',
+			'renderScale',
+			STRING,
+			['100%', '75%', '50%']);
+		quality.onChange = states.RenderQuality.apply;
+		addOption(quality);
+
+		addOption(new Option('Contador',
+			'Contador de FPS y RAM estilo V-Slice.',
+			'debugDisplay',
+			STRING,
+			['Off', 'Simple', 'Avanzado']));
+
+		var background:Option = new Option('Fondo del contador',
+			'Opacidad del fondo del contador.',
+			'debugBG',
+			INT);
+		background.minValue = 0;
+		background.maxValue = 100;
+		background.changeValue = 10;
+		background.scrollSpeed = 50;
+		background.displayFormat = '%v%';
+		addOption(background);
+
 		addOption(new Option('Flechas FNF Mobile',
 			'Flechas abajo como FNF Mobile: se tocan directamente.',
 			'fnfArrows',

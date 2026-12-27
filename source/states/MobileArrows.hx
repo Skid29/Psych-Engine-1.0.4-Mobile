@@ -44,9 +44,39 @@ class MobileArrows extends FlxBasic
 		}
 	}
 
+	function keepLayout(game:PlayState)
+	{
+		for (i in 0...game.playerStrums.length)
+			fix(game.playerStrums.members[i], PLAYER_X[i], FlxG.height - 175, 0.74, true);
+		for (i in 0...game.opponentStrums.length)
+			fix(game.opponentStrums.members[i], 40 + i * 65, 50, 0.4, false);
+		for (note in game.notes.members)
+		{
+			if (note == null || !note.exists) continue;
+			if (!note.mustPress)
+			{
+				note.visible = false;
+				continue;
+			}
+			note.scale.x = 0.74;
+			if (note.isSustainNote) note.flipY = true;
+			else note.scale.y = 0.74;
+		}
+	}
+
+	function fix(strum:objects.StrumNote, x:Float, y:Float, size:Float, down:Bool)
+	{
+		strum.setPosition(x, y);
+		strum.downScroll = down;
+		if (Math.abs(strum.scale.x - size) < 0.001) return;
+		strum.scale.set(size, size);
+		if (strum.animation.curAnim != null) strum.playAnim(strum.animation.curAnim.name);
+	}
+
 	override function update(elapsed:Float)
 	{
 		var game = PlayState.instance;
+		keepLayout(game);
 		if (game.hitbox != null)
 		{
 			game.hitbox.visible = false;

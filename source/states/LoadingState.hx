@@ -336,6 +336,7 @@ class LoadingState extends MusicBeatState
 	function rcPicture(path:String):FlxSprite
 	{
 		var s = new FlxSprite().loadGraphic(Paths.image(path));
+		if (path.indexOf('nubes') < 0) s.scale.x = states.ScreenFit.wide();
 		addBehindBar(s);
 		return s;
 	}

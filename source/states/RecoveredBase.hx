@@ -69,8 +69,10 @@ class RecoveredBase extends MusicBeatState
 
 	// Volumen real del audio que está sonando, con un retraso en segundos
 	function level(delay:Float = 0):Float
+		return levelOf(FlxG.sound.music, delay);
+
+	public static function levelOf(m:flixel.sound.FlxSound, delay:Float = 0):Float
 	{
-		var m = FlxG.sound.music;
 		if (m == null || !m.playing) return 0;
 		var sum:Float = 0;
 		try

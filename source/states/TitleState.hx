@@ -74,6 +74,7 @@ class TitleState extends MusicBeatState
 		{
 			ClientPrefs.loadPrefs();
 			Language.reloadPhrases();
+			states.ScreenFit.apply();
 		}
 
 		curWacky = FlxG.random.getObject(getIntroTextShit());

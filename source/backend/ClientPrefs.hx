@@ -19,6 +19,10 @@ import states.TitleState;
 	public var fnfArrows:Bool = false;
 	public var openFreeplay:Bool = false; // botones del menu de opciones
 	public var openMods:Bool = false;
+	public var renderScale:String = '100%';
+	public var debugDisplay:String = 'Simple';
+	public var debugBG:Int = 50;
+	public var profile:String = 'Crack';
 	public var noteSkin:String = 'Default';
 	public var splashSkin:String = 'Psych';
 	public var splashAlpha:Float = 0.6;

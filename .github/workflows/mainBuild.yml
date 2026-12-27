@@ -37,7 +37,11 @@ jobs:
         run: |
           chmod +x ./setup/mobile.sh
           sh ./setup/mobile.sh
-          haxelib git hxcpp https://github.com/FunkinCrew/hxcpp 5932340d095a7eea8635fe4d1355f1c0efd0b3c2
+                    git init -q $HOME/hxcpp
+          git -C $HOME/hxcpp fetch -q --depth 1 https://github.com/FunkinCrew/hxcpp 5932340d095a7eea8635fe4d1355f1c0efd0b3c2
+          git -C $HOME/hxcpp checkout -q FETCH_HEAD
+          haxelib dev hxcpp $HOME/hxcpp
+          (cd $HOME/hxcpp/tools/hxcpp && haxe compile.hxml)
           haxelib run lime rebuild hxcpp --quiet
           haxelib install hxdiscord_rpc 1.2.4
       - name: Configure Android

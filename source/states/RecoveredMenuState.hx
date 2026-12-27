@@ -56,12 +56,12 @@ class RecoveredMenuState extends RecoveredBase
 	{
 		super.create();
 		pickTheme();
-		pic('FONDO/cielo/' + skyName);
+		pic('FONDO/cielo/' + skyName).scale.x = ScreenFit.wide();
 		for (data in cloudInfo) clouds.push(pic('FONDO/nubes/' + folder + data[0]));
 		playCloud = pic('FONDO/nubes/' + folder + 'uno', 920 - play[0], 385 - play[1]);
 		playCloud.origin.set(play[0], play[1]);
 		grass = pic('FONDO/cesped/' + grassName);
-		grass.scale.x = 1.02;
+		grass.scale.x = 1.02 * ScreenFit.wide();
 		playText = txt('PLAY', 710, 380, 400, 56);
 		logo = pic('MENU/logo');
 		logo.origin.set(368, 267);
@@ -126,7 +126,7 @@ class RecoveredMenuState extends RecoveredBase
 
 	function askExit()
 	{
-		box(0, 0, 1280, 720, 0xAA000000);
+		box(-300, 0, 1880, 720, 0xAA000000);
 		box(260, 190, 760, 340, 0xFF2B1B3D);
 		question.push(txt('SEGURO QUIERES SALIR?', 280, 250, 720, 48));
 		box(340, 390, 260, 100, 0xFFD64550);

@@ -11,6 +11,7 @@ import flixel.text.FlxText;
 class WeekSelectState extends RecoveredBase
 {
 	static var week:Int = 0;
+	public static var useOriginal:Bool = false; // abrir el Freeplay del motor
 
 	final names = ['Week One', 'Week Two'];
 	final songs = ['childs-play', 'suffering-siblings'];
@@ -91,6 +92,7 @@ class WeekSelectState extends RecoveredBase
 		}
 		title = txt('', 0, 28, 1280, 72);
 
+		for (s in [sky, oldSky, grass, oldGrass]) s.scale.x = ScreenFit.wide();
 		setBackground(0);
 		showList(0);
 		music('ambiente');

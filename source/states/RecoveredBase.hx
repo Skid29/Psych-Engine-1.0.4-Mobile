@@ -113,7 +113,7 @@ class RecoveredBase extends MusicBeatState
 		var cloud = pic(cloudPath, 640 - cloudX, 360 - cloudY);
 		cloud.origin.set(cloudX, cloudY);
 		cloud.scale.set(9, 13);
-		var cover = new FlxSprite(-40, -40).makeGraphic(1360, 800, FlxColor.WHITE);
+		var cover = new FlxSprite(-300, -40).makeGraphic(1880, 800, FlxColor.WHITE);
 		cover.color = hex(cloudColor);
 		add(cover);
 		FlxTween.tween(cover, {alpha: 0}, 0.35);
@@ -127,7 +127,7 @@ class RecoveredBase extends MusicBeatState
 		var cloud = pic(cloudPath, 640 - cloudX, 360 - cloudY);
 		cloud.origin.set(cloudX, cloudY);
 		cloud.scale.set(0, 0);
-		var cover = new FlxSprite(-40, -40).makeGraphic(1360, 800, FlxColor.WHITE);
+		var cover = new FlxSprite(-300, -40).makeGraphic(1880, 800, FlxColor.WHITE);
 		cover.color = hex(cloudColor);
 		cover.alpha = 0;
 		add(cover);

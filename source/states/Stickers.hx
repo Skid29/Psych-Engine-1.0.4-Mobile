@@ -44,7 +44,7 @@ class Stickers extends Sprite
 		var images:Map<String, BitmapData> = new Map();
 		var spots:Array<Array<Float>> = [];
 		for (row in 0...7)
-			for (col in 0...9)
+			for (col in -2...11)
 				spots.push([col * 160 + FlxG.random.int(-25, 25), row * 120 + FlxG.random.int(-20, 20)]);
 		FlxG.random.shuffle(spots);
 		spots.push([640, 360]);

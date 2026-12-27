@@ -160,6 +160,13 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 			BOOL);
 		addOption(option);
 
+		var full:Option = new Option('Pantalla Completa',
+			'Quita los cuadros negros estirando el juego.',
+			'fullScreenStretch',
+			BOOL);
+		full.onChange = states.ScreenFit.apply;
+		addOption(full);
+
 		super();
 		add(notes);
 		add(splashes);

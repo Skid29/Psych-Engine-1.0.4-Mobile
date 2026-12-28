@@ -13,7 +13,7 @@ private typedef Row = {option:Option, group:FlxSpriteGroup, value:FlxText, knob:
 // Opciones con estilo de jardín: categorías en nubes y letreros
 class RecoveredOptionsState extends MusicBeatState
 {
-	final names = ['Colores de notas', 'Controles', 'Ajustar retraso', 'Graficos', 'Visual', 'Juego', 'Idioma'];
+	final names = ['Colores de notas', 'Controles', 'Ajustar retraso', 'Graficos', 'Visual', 'Juego', 'Idioma', 'Freeplay Classic', 'Mods'];
 
 	var clouds:Array<FlxSpriteGroup> = [];
 	var rows:Array<Row> = [];
@@ -42,21 +42,25 @@ class RecoveredOptionsState extends MusicBeatState
 
 		title = GardenUI.text('OPCIONES', 0, 30, 1280, 64);
 		add(title);
-		for (i in 0...names.length)
+		// Dentro de una canción no salen Freeplay Classic ni Mods
+		var total = OptionsState.onPlayState ? names.length - 2 : names.length;
+		for (i in 0...total)
 		{
-			var x = i < 4 ? 60 + i * 300 : 210 + (i - 4) * 300;
-			var y = i < 4 ? 170 : 370;
+			var inRow = Std.int(Math.min(3, total - Std.int(i / 3) * 3));
+			var x = 640 - inRow * 180 + (i % 3) * 360 + 10;
+			var y = 105 + Std.int(i / 3) * 170;
 			var group = new FlxSpriteGroup(x, y);
 			group.add(GardenUI.cloud(0, 0));
-			var label = GardenUI.text(names[i], 10, 82, 240, 28);
+			var label = GardenUI.text(names[i], 10, 92, 320, 38);
+			while (label.textField.numLines > 1 && label.size > 22) label.size -= 2;
 			group.add(label);
 			add(group);
 			clouds.push(group);
-			group.y -= 500;
-			FlxTween.tween(group, {y: y}, 0.5, {startDelay: i * 0.07, ease: FlxEase.backOut});
+			group.y -= 700;
+			FlxTween.tween(group, {y: y}, 0.5, {startDelay: i * 0.06, ease: FlxEase.backOut});
 		}
 
-		description = GardenUI.text('', 140, 610, 1000, 26);
+		description = GardenUI.text('', 240, 610, 940, 30);
 		add(description);
 		backButton = new FlxSpriteGroup(20, 630);
 		backButton.add(GardenUI.box(0, 0, 200, 70, 0xFF4C9A4C));
@@ -79,11 +83,34 @@ class RecoveredOptionsState extends MusicBeatState
 		var group = clouds[index];
 		busy = true;
 		FlxG.sound.play(Paths.sound('confirmMenu'));
-		GardenUI.leaves(this, group.x + 130, group.y + 90);
+		GardenUI.leaves(this, group.x + 170, group.y + 100);
+
+		// La nube tocada crece un momento
+		for (piece in group.members)
+		{
+			FlxTween.tween(piece.scale, {x: 1.18, y: 1.18}, 0.12, {type: PINGPONG, onComplete: function(t)
+			{
+				if (t.executions >= 2) t.cancel();
+			}});
+		}
+
+		if (index >= 7)
+		{
+			// Estas dos cambian de pantalla directamente
+			new FlxTimer().start(0.3, function(_)
+			{
+				if (index == 7)
+				{
+					WeekSelectState.useOriginal = true;
+					MusicBeatState.switchState(new FreeplayState());
+				}
+				else MusicBeatState.switchState(new RecoveredModsState());
+			});
+			return;
+		}
 
 		// La nube se infla, tapa la pantalla y se parte en dos
 		var big = GardenUI.cloud(group.x, group.y);
-		big.color = GardenUI.tint();
 		add(big);
 		var left = GardenUI.box(-300, 0, 942, 720, FlxColor.WHITE, 0);
 		var right = GardenUI.box(640, 0, 942, 720, FlxColor.WHITE, 0);
@@ -150,9 +177,10 @@ class RecoveredOptionsState extends MusicBeatState
 		for (i in 0...list.length)
 		{
 			var option = list[i];
-			var group = new FlxSpriteGroup(190, 130 + i * 92);
-			group.add(GardenUI.box(0, 0, 900, 80, 0xDD6B4A2B));
-			var name = GardenUI.text(option.name, 24, 22, 430, 28);
+			var group = new FlxSpriteGroup(190, 130 + i * 100);
+			group.add(GardenUI.box(0, 0, 900, 88, 0xDD6B4A2B));
+			var name = GardenUI.text(option.name, 24, 22, 430, 36);
+			while (name.textField.numLines > 1 && name.size > 22) name.size -= 2;
 			name.alignment = LEFT;
 			group.add(name);
 			var knob:FlxSprite = null;
@@ -162,19 +190,19 @@ class RecoveredOptionsState extends MusicBeatState
 				group.add(GardenUI.box(720, 18, 120, 44, 0xFF33251A, 44));
 				knob = GardenUI.box(724, 22, 36, 36, FlxColor.WHITE, 36);
 				group.add(knob);
-				value = GardenUI.text('', 600, 22, 110, 28);
+				value = GardenUI.text('', 600, 22, 110, 34);
 			}
 			else if (option.type == STRING)
 			{
 				group.add(GardenUI.box(560, 12, 320, 56, 0xFF4C9A4C));
-				value = GardenUI.text('', 560, 24, 320, 28);
+				value = GardenUI.text('', 560, 22, 320, 34);
 			}
 			else
 			{
 				group.add(GardenUI.box(480, 34, 280, 12, 0xFF33251A, 12));
 				knob = GardenUI.box(480, 22, 36, 36, 0xFF7BC043, 36);
 				group.add(knob);
-				value = GardenUI.text('', 765, 22, 135, 28);
+				value = GardenUI.text('', 765, 22, 135, 34);
 			}
 			group.add(value);
 			add(group);
@@ -337,7 +365,7 @@ class RecoveredOptionsState extends MusicBeatState
 				for (i in 0...clouds.length)
 				{
 					var c = clouds[i];
-					if (x > c.x && x < c.x + 260 && y > c.y && y < c.y + 150)
+					if (x > c.x && x < c.x + 340 && y > c.y && y < c.y + 170)
 					{
 						openCategory(i);
 						return;
@@ -353,7 +381,7 @@ class RecoveredOptionsState extends MusicBeatState
 			moved = sliding = false;
 			touched = null;
 			for (row in rows)
-				if (y > row.group.y && y < row.group.y + 80 && y < 600) touched = row;
+				if (y > row.group.y && y < row.group.y + 88 && y < 600) touched = row;
 			if (touched != null)
 			{
 				var option = touched.option;
@@ -369,9 +397,9 @@ class RecoveredOptionsState extends MusicBeatState
 			else if (moved)
 			{
 				// Arrastrar para ver más ajustes
-				var limit = Math.max(0, rows.length * 92 - 470);
+				var limit = Math.max(0, rows.length * 100 - 470);
 				scroll = FlxMath.bound(scroll - (y - lastY), 0, limit);
-				for (i in 0...rows.length) rows[i].group.y = 130 + i * 92 - scroll;
+				for (i in 0...rows.length) rows[i].group.y = 130 + i * 100 - scroll;
 			}
 			lastY = y;
 		}

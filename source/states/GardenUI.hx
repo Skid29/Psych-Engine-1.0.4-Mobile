@@ -31,10 +31,18 @@ class GardenUI
 
 	public static function cloud(x:Float, y:Float):FlxSprite
 	{
-		var s = new FlxSprite(x, y).makeGraphic(260, 150, FlxColor.TRANSPARENT, false, 'gardenCloud');
-		for (c in [[60, 95, 48], [115, 70, 62], [180, 82, 55], [212, 103, 42]])
-			FlxSpriteUtil.drawCircle(s, c[0], c[1], c[2], 0xFFF4F0FF);
-		FlxSpriteUtil.drawRoundRect(s, 20, 90, 220, 56, 56, 56, 0xFFF4F0FF);
+		var fill = tint();
+		var edge:FlxColor = fill.getLightened(0.55);
+		var s = new FlxSprite(x, y).makeGraphic(340, 170, FlxColor.TRANSPARENT, false, 'gardenCloud_$fill');
+		// Primero el borde (un poco más grande) y encima el color
+		for (pass in 0...2)
+		{
+			var extra = pass == 0 ? 7 : 0;
+			var color = pass == 0 ? edge : fill;
+			for (c in [[75, 105, 56], [150, 80, 72], [235, 94, 66], [278, 118, 50]])
+				FlxSpriteUtil.drawCircle(s, c[0], c[1], c[2] + extra, color);
+			FlxSpriteUtil.drawRoundRect(s, 26 - extra, 105 - extra, 288 + extra * 2, 58 + extra * 2, 58, 58, color);
+		}
 		return s;
 	}
 

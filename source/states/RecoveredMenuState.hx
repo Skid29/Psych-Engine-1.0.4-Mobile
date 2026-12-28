@@ -7,6 +7,7 @@ import options.OptionsState;
 class RecoveredMenuState extends RecoveredBase
 {
 	static var sawTitle:Bool = false;
+	public static var restarted:Bool = false; // se acaban de cambiar los mods
 
 	// cielo/césped, nubes, datos de la nube PLAY y nubes del fondo
 	var folder:String;
@@ -57,6 +58,13 @@ class RecoveredMenuState extends RecoveredBase
 
 	override function create()
 	{
+		if (restarted)
+		{
+			// La pantalla anterior ya no existe: ahora sí se puede limpiar
+			restarted = false;
+			Paths.clearStoredMemory();
+			Paths.clearUnusedMemory();
+		}
 		super.create();
 		pickTheme();
 		pic('FONDO/cielo/' + skyName).scale.x = ScreenFit.wide();

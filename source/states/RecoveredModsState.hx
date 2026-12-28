@@ -195,8 +195,9 @@ class RecoveredModsState extends RecoveredBase
 		new FlxTimer().start(1, function(_)
 		{
 			if (FlxG.sound.music != null) FlxG.sound.music.stop();
-			Paths.clearStoredMemory();
+			RecoveredMenuState.restarted = true;
 			@:privateAccess RecoveredMenuState.sawTitle = false;
+			FlxTransitionableState.skipNextTransIn = true;
 			MusicBeatState.switchState(new RecoveredMenuState());
 		});
 	}

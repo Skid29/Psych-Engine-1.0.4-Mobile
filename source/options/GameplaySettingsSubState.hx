@@ -116,26 +116,6 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 		option.changeValue = 0.1;
 		addOption(option);
 
-		if (!OptionsState.onPlayState)
-		{
-			var free:Option = new Option('Freeplay original', 'Abre el Freeplay del motor.', 'openFreeplay', BOOL);
-			free.onChange = function()
-			{
-				ClientPrefs.data.openFreeplay = false;
-				states.WeekSelectState.useOriginal = true;
-				MusicBeatState.switchState(new states.FreeplayState());
-			};
-			addOption(free);
-
-			var mods:Option = new Option('Menu de Mods', 'Abre el menu de mods del motor.', 'openMods', BOOL);
-			mods.onChange = function()
-			{
-				ClientPrefs.data.openMods = false;
-				MusicBeatState.switchState(new states.RecoveredModsState());
-			};
-			addOption(mods);
-		}
-
 		super();
 	}
 

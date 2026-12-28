@@ -131,7 +131,7 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 			mods.onChange = function()
 			{
 				ClientPrefs.data.openMods = false;
-				MusicBeatState.switchState(new states.ModsMenuState());
+				MusicBeatState.switchState(new states.RecoveredModsState());
 			};
 			addOption(mods);
 		}

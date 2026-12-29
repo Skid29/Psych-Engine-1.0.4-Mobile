@@ -123,4 +123,14 @@ class ScreenFit
 		graphics.drawRect(right, 0, FlxG.stage.stageWidth - right, height);
 		graphics.endFill();
 	}
+
+	// Cuánto se ve de más a cada lado (en píxeles del juego)
+	public static function extra():Float
+	{
+		if (!ClientPrefs.data.fullScreenStretch) return 0;
+		return Math.max(0, (FlxG.stage.stageWidth / FlxG.scaleMode.scale.x - 1280) / 2);
+	}
+
+	public static function wide():Float
+		return (1280 + extra() * 2) / 1280;
 }

@@ -55,11 +55,18 @@ class ProfileState extends RecoveredBase
 			var n:Null<Int> = stats == null ? null : Reflect.field(stats, key);
 			return n == null ? 0 : n;
 		};
-		var childs = Highscore.getScore('childs-play', 0);
-		var siblings = Highscore.getScore('suffering-siblings', 0);
-		var done = (childs > 0 ? 1 : 0) + (siblings > 0 ? 1 : 0);
+		var childs = SongBook.score('childs-play');
+		var siblings = SongBook.score('suffering-siblings');
+		var done = 0;
+		var total = 0;
+		for (week in SongBook.WEEKS)
+			for (track in week.tracks)
+			{
+				total++;
+				if (SongBook.passed(track.id)) done++;
+			}
 		var lines = [
-			'Canciones completadas: $done / 2',
+			'Canciones completadas: $done / $total',
 			'Partidas ganadas: ' + value('wins'),
 			'Sicks totales: ' + value('sicks'),
 			'Fallos totales: ' + value('misses'),

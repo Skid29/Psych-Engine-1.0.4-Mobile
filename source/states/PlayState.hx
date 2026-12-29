@@ -2475,7 +2475,10 @@ class PlayState extends MusicBeatState
 			if(Math.isNaN(percent)) percent = 0;
 			if (!usedAssist && !cpuControlled && !practiceMode)
 			{
+				var songId = Paths.formatToSongPath(Song.loadedSongName);
+				var wasPassed = states.SongBook.passed(songId);
 				Highscore.saveScore(Song.loadedSongName, songScore, storyDifficulty, percent);
+				if (!wasPassed && states.SongBook.passed(songId)) states.Notice.unlock(songId);
 
 				// Estadísticas del perfil
 				var stats:Dynamic = FlxG.save.data.profileStats;

@@ -32,7 +32,13 @@ class Stickers extends Sprite
 			Mods.loadTopMod();
 			FlxTransitionableState.skipNextTransIn = true;
 			FlxTransitionableState.skipNextTransOut = true;
-			MusicBeatState.switchState(new WeekSelectState());
+			// Si la canción se abrió en Freeplay Classic, se vuelve allí
+			if (WeekSelectState.classic)
+			{
+				WeekSelectState.useOriginal = true;
+				MusicBeatState.switchState(new FreeplayState());
+			}
+			else MusicBeatState.switchState(new WeekSelectState());
 		}));
 	}
 

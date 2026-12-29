@@ -6,15 +6,14 @@ import flixel.group.FlxSpriteGroup;
 import flixel.math.FlxRect;
 import flixel.util.FlxSpriteUtil;
 import openfl.utils.AssetType;
-import backend.Highscore;
 
 private typedef Sheet = {title:String, image:String, song:String, songName:String, text:String, ending:String};
 
 // Ficha de un personaje: historia y final (se desbloquea al pasar su canción)
 class CharacterSheet extends FlxSpriteGroup
 {
-	static inline var TOP:Float = 190;
-	static inline var VIEW:Float = 390;
+	static inline var TOP:Float = 255;
+	static inline var VIEW:Float = 345;
 
 	public var closed:Bool = false;
 
@@ -25,6 +24,21 @@ class CharacterSheet extends FlxSpriteGroup
 	var lastY:Float = 0;
 	var dragging:Bool = false;
 	var variant:FlxSprite; // flecha entre los dos Fire
+	var ending:Bool = false; // pestaña abierta
+
+	static function tone(key:String):FlxColor
+	{
+		return switch (key)
+		{
+			case 'Crack': 0xFF8E44AD;
+			case 'Fire': 0xFF9BBF1F;
+			case 'Max': 0xFFD04A8C;
+			case 'Dashy': 0xFF1F7FC4;
+			case 'Waty': 0xFF2FA7C9;
+			case 'VeryHot': 0xFFE8641E;
+			default: 0xFF4B3A7A;
+		}
+	}
 
 	static function data(key:String):Sheet
 	{
@@ -78,65 +92,69 @@ class CharacterSheet extends FlxSpriteGroup
 	public function new(key:String)
 	{
 		super();
-		add(GardenUI.box(-300, 0, 1880, 720, 0xAA000000, 0));
-		add(GardenUI.box(232, 82, 816, 556, 0xFF82757A));
-		add(GardenUI.box(240, 90, 800, 540, 0xFFBB9679));
+		add(GardenUI.box(-300, 0, 1880, 720, 0xCC000000, 0));
+		this.key = key;
 		build(key);
 	}
 
 	function build(value:String)
 	{
-		// Quita lo de la ficha anterior (se quedan el fondo y el marco)
-		while (members.length > 3)
+		while (members.length > 1)
 		{
 			var old = members[members.length - 1];
 			remove(old, true);
 			old.destroy();
 		}
+		if (value != key) ending = false;
 		key = value;
 		scroll = 0;
 		var sheet = data(key);
+		var color = tone(key);
 
-		var title = GardenUI.text(sheet.title, 250, 108, 780, 52);
-		title.color = 0xFFFFD6D6;
+		// Carpeta: pestaña, borde de color y hoja
+		add(GardenUI.box(190, 52, 330, 80, color));
+		add(GardenUI.box(170, 90, 940, 560, color, 40));
+		add(GardenUI.box(188, 108, 904, 524, 0xFFF3E3C3));
+		add(GardenUI.text('EXPEDIENTE', 190, 60, 330, 30));
+		var title = GardenUI.text(StringTools.replace(sheet.title, '-', ' '), 200, 122, 620, 46);
+		title.color = color.getLightened(0.55);
 		add(title);
 
-		var story = clean(sheet.text);
-		if (Highscore.getScore(sheet.song, 0) > 0) story += '\n\nFINAL\n\n' + clean(sheet.ending);
-		else story += '\n\nFINAL BLOQUEADO\nPasa ' + sheet.songName;
-		body = new FlxText(270, TOP, 500, story, 28);
-		body.setFormat(GardenUI.font(), 28, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-		body.borderSize = 2;
-		add(body);
+		var open = SongBook.passed(sheet.song);
+		add(GardenUI.box(220, 190, 270, 52, ending ? 0xFF8A7A66 : color, 24));
+		add(GardenUI.box(510, 190, 270, 52, ending ? color : 0xFF8A7A66, 24));
+		add(GardenUI.text('HISTORIA', 220, 200, 270, 28));
+		add(GardenUI.text(open ? 'FINAL' : 'BLOQUEADO', 510, 200, 270, 28));
 
-		add(GardenUI.box(788, TOP, 8, Std.int(VIEW), 0xFF82757A, 8));
-		bar = GardenUI.box(782, TOP, 20, 60, 0xFF9C7759, 20);
+		var story = clean(ending ? (open ? sheet.ending : 'Pasa ' + sheet.songName + ' para leer este final') : sheet.text);
+		body = new FlxText(225, TOP, 560, story, 28);
+		body.setFormat(GardenUI.font(), 28, 0xFF3A2414, LEFT);
+		add(body);
+		add(GardenUI.box(805, TOP, 8, Std.int(VIEW), 0xFFC9B48E, 8));
+		bar = GardenUI.box(799, TOP, 20, 60, color, 20);
 		add(bar);
 
-		var picture = new FlxSprite(815, 210);
-		if (Paths.fileExists('images/perfil/' + sheet.image + '.png', AssetType.IMAGE))
-			picture.loadGraphic(Paths.image('perfil/' + sheet.image));
-		else
-		{
-			// Sin foto todavía: la silueta de Fire o un cuadro oscuro
-			if (key == 'VeryHot') picture.loadGraphic(Paths.image('perfil/Fire'));
-			else picture.makeGraphic(200, 200, FlxColor.WHITE);
-			picture.color = FlxColor.BLACK;
-		}
-		picture.setGraphicSize(200, 200);
+		// Foto enmarcada
+		add(GardenUI.box(842, 170, 224, 244, color.getDarkened(0.3), 16));
+		add(GardenUI.box(852, 180, 204, 224, FlxColor.WHITE, 8));
+		var exists = Paths.fileExists('images/perfil/' + sheet.image + '.png', AssetType.IMAGE);
+		var picture = new FlxSprite(859, 195);
+		if (exists) picture.loadGraphic(Paths.image('perfil/' + sheet.image));
+		else picture.makeGraphic(190, 190, 0xFF333333);
+		picture.setGraphicSize(190, 190);
 		picture.updateHitbox();
+		picture.angle = -3;
 		add(picture);
-		if (!Paths.fileExists('images/perfil/' + sheet.image + '.png', AssetType.IMAGE))
-			add(GardenUI.text('?', 815, 260, 200, 72));
 
 		variant = null;
 		if (key == 'Fire' || key == 'VeryHot')
 		{
-			variant = arrow(930, 520, 90, 100, key == 'VeryHot');
+			variant = arrow(920, 500, 90, 100, key == 'VeryHot');
 			add(variant);
+			add(GardenUI.text(key == 'Fire' ? 'Very Hot' : 'Overheat', 855, 600, 220, 22));
 		}
-		add(GardenUI.box(985, 96, 50, 50, 0xFFD64550, 20));
-		add(GardenUI.text('X', 985, 104, 50, 30));
+		add(GardenUI.box(1060, 66, 66, 66, 0xFFD64550, 30));
+		add(GardenUI.text('X', 1060, 78, 66, 34));
 		clip();
 	}
 
@@ -156,13 +174,19 @@ class CharacterSheet extends FlxSpriteGroup
 		var my = FlxG.mouse.y;
 		if (FlxG.mouse.justPressed)
 		{
-			// X o tocar fuera: cerrar
-			if ((mx > 975 && my < 160 && my > 80) || mx < 232 || mx > 1048 || my < 82 || my > 638)
+			if ((mx > 1050 && my > 56 && my < 140) || mx < 170 || mx > 1126 || my < 52 || my > 650)
 			{
 				closed = true;
 				return;
 			}
-			if (variant != null && mx > 920 && my > 510)
+			if (my > 190 && my < 242 && mx > 220 && mx < 780)
+			{
+				ending = mx > 500;
+				FlxG.sound.play(Paths.sound('scrollMenu'));
+				build(key);
+				return;
+			}
+			if (variant != null && mx > 900 && mx < 1030 && my > 490)
 			{
 				FlxG.sound.play(Paths.sound('scrollMenu'));
 				build(key == 'Fire' ? 'VeryHot' : 'Fire');

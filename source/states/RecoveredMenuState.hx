@@ -143,18 +143,45 @@ class RecoveredMenuState extends RecoveredBase
 	function askExit()
 	{
 		box(-300, 0, 1880, 720, 0xAA000000);
-		box(260, 190, 760, 340, 0xFF2B1B3D);
-		question.push(txt('SEGURO QUIERES SALIR?', 280, 250, 720, 48));
-		box(340, 390, 260, 100, 0xFFD64550);
-		question.push(txt('SI', 340, 415, 260, 48));
-		box(680, 390, 260, 100, 0xFF4C9A4C);
-		question.push(txt('NO', 680, 415, 260, 48));
+		var sign:Array<FlxSprite> = [
+			GardenUI.box(390, -40, 14, 240, 0xFFC9A66B, 8),
+			GardenUI.box(876, -40, 14, 240, 0xFFC9A66B, 8),
+			GardenUI.box(285, 165, 710, 370, 0xFF4A2F18, 46),
+			GardenUI.box(300, 180, 680, 340, 0xFF9C6B3F, 36),
+			GardenUI.box(320, 362, 640, 6, 0x664A2F18, 4),
+			GardenUI.box(340, 390, 260, 100, 0xFFD64550, 40),
+			GardenUI.box(680, 390, 260, 100, 0xFF4C9A4C, 40)
+		];
+		var friend = ProfileState.photo(ClientPrefs.data.profile, 575, 95, 130);
+		friend.color = 0xFF9999BB; // triste por la despedida
+		friend.angle = -12;
+		sign.push(friend);
+		for (s in sign)
+		{
+			add(s);
+			question.push(s);
+		}
+		var texts:Array<FlxSprite> = [
+			txt('YA TE VAS', 300, 232, 680, 54),
+			txt('SEGURO QUIERES SALIR', 300, 305, 680, 34),
+			txt('SI', 340, 415, 260, 48),
+			txt('NO', 680, 415, 260, 48)
+		];
+		for (t in texts) question.push(t);
+		// Cae todo junto y se balancea
+		for (s in sign.concat(texts))
+		{
+			var y = s.y;
+			s.y = y - 700;
+			FlxTween.tween(s, {y: y}, 0.45, {ease: FlxEase.backOut});
+		}
 	}
 
 	function closeQuestion()
 	{
 		for (s in question)
 		{
+			FlxTween.cancelTweensOf(s);
 			remove(s, true);
 			s.destroy();
 		}

@@ -219,7 +219,6 @@ class RecoveredMenuState extends RecoveredBase
 		var float = Math.sin(clock * 2) * 9;
 		playCloud.y = 385 - play[1] + float;
 		playText.y = 380 + float;
-		gear.angle = clock * 25;
 		exit.x = Math.sin(clock * 5) * 4;
 
 		if (tapped(1110, 20, 1250, 165))

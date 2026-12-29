@@ -53,6 +53,8 @@ class WeekSelectState extends RecoveredBase
 	var typed:Float = 0;
 
 	var inWeek:Bool = false;
+	var leftArrow:FlxSprite;
+	var rightArrow:FlxSprite;
 	var busy:Bool = false;
 	var spinning:Bool = false;
 	var flashIn:Float = 3;
@@ -97,9 +99,13 @@ class WeekSelectState extends RecoveredBase
 		showList(0);
 		music('ambiente');
 
-		#if mobile
-		addVirtualPad('LEFT_RIGHT', 'A_B');
-		#end
+
+		// Flechas y botón de salir en vez de los controles de abajo
+		leftArrow = CharacterSheet.arrow(180, 250, 100, 130, true);
+		add(leftArrow);
+		rightArrow = CharacterSheet.arrow(1000, 250, 100, 130, false);
+		add(rightArrow);
+		pic('MENU/salir');
 		openCloud();
 	}
 
@@ -177,7 +183,11 @@ class WeekSelectState extends RecoveredBase
 	{
 		clearItems();
 		title.font = Paths.font('Loading.ttf');
-		title.text = 'FREEPLAY';
+		title.text = '- FREEPLAY -';
+		var panel = keep(GardenUI.box(320, 478, 640, 100, 0xEE2E1245));
+		add(panel);
+		var line = keep(GardenUI.box(638, 492, 4, 72, FlxColor.WHITE, 0));
+		add(line);
 
 		var ring = keep(pic('fpui/card_ring'));
 		ring.setGraphicSize(660, 340);
@@ -362,11 +372,24 @@ class WeekSelectState extends RecoveredBase
 			label.angle = disc.angle;
 		}
 
+		leftArrow.visible = rightArrow.visible = !inWeek;
 		if (busy) return;
 
-		if (!inWeek && (controls.UI_LEFT_P || controls.UI_RIGHT_P))
+		var mx = FlxG.mouse.x;
+		var my = FlxG.mouse.y;
+		var tap = FlxG.mouse.justPressed;
+		var tapLeft = tap && !inWeek && mx > 160 && mx < 300 && my > 230 && my < 400;
+		var tapRight = tap && !inWeek && mx > 980 && mx < 1120 && my > 230 && my < 400;
+		var tapExit = tap && mx > 1100 && my > 550;
+		// La imagen entra a la semana; el nombre de la canción la empieza
+		var tapEnter = tap && (inWeek ? mx > 200 && mx < 850 && my > 280 && my < 400 : mx > 320 && mx < 960 && my > 150 && my < 470);
+
+		if (!inWeek && (controls.UI_LEFT_P || controls.UI_RIGHT_P || tapLeft || tapRight))
 		{
-			var step = controls.UI_RIGHT_P ? 1 : -1;
+			var step = controls.UI_RIGHT_P || tapRight ? 1 : -1;
+			var arrow = step > 0 ? rightArrow : leftArrow;
+			arrow.scale.set(1.3, 1.3);
+			FlxTween.tween(arrow.scale, {x: 1, y: 1}, 0.25, {ease: FlxEase.backOut});
 			week = 1 - week;
 			boost = 1;
 			boostDir = -step;
@@ -374,7 +397,7 @@ class WeekSelectState extends RecoveredBase
 			showList(step);
 		}
 
-		if (controls.ACCEPT)
+		if (controls.ACCEPT || tapEnter)
 		{
 			if (!inWeek)
 			{
@@ -385,7 +408,7 @@ class WeekSelectState extends RecoveredBase
 			}
 			else playSong();
 		}
-		else if (controls.BACK)
+		else if (controls.BACK || tapExit)
 		{
 			sfx('cancelMenu');
 			if (inWeek)

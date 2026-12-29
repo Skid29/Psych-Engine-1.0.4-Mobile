@@ -229,6 +229,7 @@ class MusicBeatState extends FlxState
 		if(Std.isOfType(nextState, states.FreeplayState) && nextState != FlxG.state)
 		{
 			if(!states.WeekSelectState.useOriginal) nextState = new states.WeekSelectState();
+			else states.WeekSelectState.classic = true;
 			states.WeekSelectState.useOriginal = false;
 		}
 		if(Std.isOfType(nextState, states.MainMenuState)) nextState = new states.RecoveredMenuState();

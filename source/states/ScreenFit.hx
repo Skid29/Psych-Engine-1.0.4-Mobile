@@ -17,6 +17,7 @@ class ScreenFit
 		hooked = true;
 		FlxG.signals.preDraw.add(update);
 		FlxG.signals.postDraw.add(effects);
+		FlxG.stage.addChild(shade);
 		FlxG.stage.addChild(new DebugDisplay());
 		// La resolución se aplica cuando la ventana ya está lista
 		haxe.Timer.delay(RenderQuality.apply, 500);
@@ -52,12 +53,22 @@ class ScreenFit
 			if (s.graphic == null) continue;
 			var width = s.frameWidth * Math.abs(s.scale.x);
 			var height = s.frameHeight * Math.abs(s.scale.y);
-			// Solo lo que mide justo una pantalla y está centrado
-			if (width < 1270 || width > 1400 || height < 700) continue;
+			if (width < 1270 || width > 2000 || height < 20) continue;
+			// Solo lo que va de lado a lado de la pantalla y no llega a los bordes nuevos
 			var center = s.x - s.offset.x + s.frameWidth / 2;
-			if (Math.abs(center - 640) > 130) continue;
+			var left = center - width / 2;
+			var right = center + width / 2;
+			if (left > 10 || right < 1270) continue;
+			if (left <= -extra() + 1 && right >= 1280 + extra() - 1) continue;
+
 			var hud = inGame && s.cameras != null && s.cameras[0] != FlxG.camera;
-			if (hud || isSolid(s.graphic)) s.scale.x *= (1280 * wide() + 4) / width;
+			// En el escenario solo las capas grandes; en el HUD también las franjas
+			if (!hud && height < 700) continue;
+			if ((hud && height >= 700 && width <= 1290) || isSolid(s.graphic))
+			{
+				var half = Math.max(center + extra(), 1280 + extra() - center) + 2;
+				s.scale.x *= half * 2 / width;
+			}
 		}
 	}
 
@@ -70,45 +81,46 @@ class ScreenFit
 		var bitmap = graphic.bitmap;
 		if (bitmap != null && bitmap.readable)
 		{
-			var color = bitmap.getPixel32(1, 1);
-			result = bitmap.getPixel32(bitmap.width >> 1, bitmap.height >> 1) == color
-				&& bitmap.getPixel32(bitmap.width - 2, bitmap.height - 2) == color
-				&& bitmap.getPixel32(bitmap.width >> 2, bitmap.height >> 1) == color;
+			var w = bitmap.width;
+			var h = bitmap.height;
+			var color = bitmap.getPixel32(0, 0);
+			// Transparente en las esquinas = dibujo (logo, botones), no un cuadro
+			result = (color >>> 24) != 0
+				&& bitmap.getPixel32(w >> 1, h >> 1) == color
+				&& bitmap.getPixel32(w - 1, h - 1) == color
+				&& bitmap.getPixel32(w >> 2, h >> 1) == color;
 		}
 		solid.set(graphic, result);
 		return result;
 	}
 
-	// Los fundidos y destellos de la cámara también cubren los lados
+	// Los fundidos y destellos también cubren los lados: se pintan por encima
+	static var shade:openfl.display.Shape = new openfl.display.Shape();
+
 	static function effects()
 	{
+		var graphics = shade.graphics;
+		graphics.clear();
 		if (!ClientPrefs.data.fullScreenStretch) return;
+
+		var color:Int = 0;
+		var alpha:Float = 0;
 		for (cam in FlxG.cameras.list)
 		{
 			@:privateAccess
 			{
-				if (cam._fxFlashAlpha > 0) sides(cam, cam._fxFlashColor, cam._fxFlashAlpha);
-				if (cam._fxFadeAlpha > 0) sides(cam, cam._fxFadeColor, cam._fxFadeAlpha);
+				if (cam._fxFlashAlpha > alpha) { alpha = cam._fxFlashAlpha; color = cam._fxFlashColor; }
+				if (cam._fxFadeAlpha > alpha) { alpha = cam._fxFadeAlpha; color = cam._fxFadeColor; }
 			}
 		}
-	}
+		if (alpha <= 0) return;
 
-	static function sides(cam:flixel.FlxCamera, color:flixel.util.FlxColor, alpha:Float)
-	{
-		var graphics = @:privateAccess cam.canvas.graphics;
-		graphics.beginFill(color & 0x00ffffff, alpha * (color.alpha == 0 ? 1 : color.alphaFloat));
-		graphics.drawRect(-1000, -200, 999, cam.height + 400);
-		graphics.drawRect(cam.width + 1, -200, 999, cam.height + 400);
+		var left = FlxG.game.x;
+		var right = left + 1280 * FlxG.scaleMode.scale.x;
+		var height = FlxG.stage.stageHeight;
+		graphics.beginFill(color & 0xffffff, Math.min(1, alpha));
+		graphics.drawRect(0, 0, left, height);
+		graphics.drawRect(right, 0, FlxG.stage.stageWidth - right, height);
 		graphics.endFill();
 	}
-
-	// Cuánto se ve de más a cada lado (en píxeles del juego)
-	public static function extra():Float
-	{
-		if (!ClientPrefs.data.fullScreenStretch) return 0;
-		return Math.max(0, (FlxG.stage.stageWidth / FlxG.scaleMode.scale.x - 1280) / 2);
-	}
-
-	public static function wide():Float
-		return (1280 + extra() * 2) / 1280;
 }

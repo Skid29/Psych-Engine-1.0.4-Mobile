@@ -87,7 +87,9 @@ class RecoveredPause extends MusicBeatSubstate
 			icons.push(icon);
 			side.push(icon);
 		}
-		side.push(text(PlayState.SONG.song, 960, 640, 320, 30));
+		var id = Paths.formatToSongPath(Song.loadedSongName);
+		var shown = states.SongBook.hidden(id) ? states.SongBook.scramble(PlayState.SONG.song) : PlayState.SONG.song;
+		side.push(text(shown, 960, 640, 320, 30));
 		for (i in 0...side.length)
 		{
 			var s = side[i];

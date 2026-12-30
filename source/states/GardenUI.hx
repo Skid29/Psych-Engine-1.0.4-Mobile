@@ -55,6 +55,28 @@ class GardenUI
 		return 0xFFFC9681;
 	}
 
+	// Letrero colgante de "seguro quieres salir" (SI en 340-600, NO en 680-940, y 390-490)
+	public static function exitSign(heading:String):Array<FlxSprite>
+	{
+		var friend = ProfileState.photo(ClientPrefs.data.profile, 575, 95, 130);
+		friend.color = 0xFF9999BB;
+		friend.angle = -12;
+		return [
+			box(-300, 0, 1880, 720, 0xAA000000, 0),
+			box(390, -40, 14, 240, 0xFFC9A66B, 8),
+			box(876, -40, 14, 240, 0xFFC9A66B, 8),
+			box(285, 165, 710, 370, 0xFF4A2F18, 46),
+			box(300, 180, 680, 340, 0xFF9C6B3F, 36),
+			box(340, 390, 260, 100, 0xFFD64550, 40),
+			box(680, 390, 260, 100, 0xFF4C9A4C, 40),
+			friend,
+			text(heading, 300, 232, 680, 54),
+			text('SEGURO QUIERES SALIR', 300, 305, 680, 34),
+			text('SI', 340, 415, 260, 48),
+			text('NO', 680, 415, 260, 48)
+		];
+	}
+
 	// Hojitas al tocar algo
 	public static function leaves(state:flixel.FlxState, x:Float, y:Float)
 	{

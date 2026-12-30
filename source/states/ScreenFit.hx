@@ -19,6 +19,7 @@ class ScreenFit
 		FlxG.signals.postDraw.add(effects);
 		FlxG.stage.addChild(shade);
 		FlxG.stage.addChild(new DebugDisplay());
+		FlxG.stage.addChild(new TouchPointer());
 		// La resolución se aplica cuando la ventana ya está lista
 		haxe.Timer.delay(RenderQuality.apply, 500);
 	}

@@ -54,6 +54,7 @@ class WeekSelectState extends RecoveredBase
 	var busy:Bool = false;
 	var glitch:Float = 0;
 	var reveal:Float = -1;
+	var startX:Float = -1;
 
 	override function create()
 	{
@@ -195,32 +196,90 @@ class WeekSelectState extends RecoveredBase
 		if (FlxG.sound.music.playing) FlxG.sound.music.volume = 0.7;
 	}
 
+	function newBadge(x:Float, y:Float)
+	{
+		var back = box(x, y, 110, 46, 0xFFFF7A1A, 20);
+		var word = keep(txt('NEW', x, y + 6, 110, 30));
+		word.color = 0xFFFFE44D;
+		for (s in [back, cast(word, FlxSprite)])
+			FlxTween.tween(s.scale, {x: 1.15, y: 1.15}, 0.4, {type: PINGPONG, ease: FlxEase.sineInOut});
+	}
+
 	function showList(step:Int)
 	{
 		clearItems();
+		startX = -1;
 		title.font = Paths.font('Loading.ttf');
 		title.text = '- FREEPLAY -';
 		title.y = 28;
-		box(320, 478, 640, 100, 0xEE2E1245);
-		box(638, 492, 4, 72, FlxColor.WHITE, 0);
 
+		var weeks = SongBook.WEEKS;
+		var tracks = weeks[week].tracks;
+		var score = 0;
+		var rating:Float = 0;
+		var done = 0;
+		var anyNew = false;
+		for (t in tracks)
+		{
+			score += SongBook.score(t.id);
+			if (SongBook.isNew(t.id)) anyNew = true;
+			if (SongBook.passed(t.id))
+			{
+				rating += SongBook.rating(t.id);
+				done++;
+			}
+		}
+		if (done > 0) rating /= done;
+
+		// Las semanas vecinas asoman a los lados
+		for (side in [-1, 1])
+		{
+			var other = weeks[FlxMath.wrap(week + side, 0, weeks.length - 1)];
+			var peek = keep(pic('categoryLol'));
+			peek.setGraphicSize(300, 150);
+			peek.updateHitbox();
+			peek.setPosition(side < 0 ? -60 : 1040, 240);
+			peek.color = other.tracks[0].color;
+			peek.alpha = 0.55;
+			var x = peek.x;
+			peek.x = x + step * 250;
+			FlxTween.tween(peek, {x: x}, 0.35, {ease: FlxEase.quartOut});
+		}
+
+		var front:Array<FlxSprite> = [];
+		// Semana completa: borde dorado que brilla
+		if (done == tracks.length)
+		{
+			var gold = box(292, 122, 696, 376, FlxColor.WHITE, 56);
+			gold.color = 0xFFFFC928;
+			FlxTween.color(gold, 0.7, 0xFFFFC928, 0xFFFFF3A0, {type: PINGPONG});
+			front.push(gold);
+		}
 		var ring = keep(pic('fpui/card_ring'));
 		ring.setGraphicSize(660, 340);
 		ring.updateHitbox();
 		ring.setPosition(310, 140);
+		front.push(ring);
 		var card = keep(pic('categoryLol'));
 		card.setGraphicSize(640, 320);
 		card.updateHitbox();
 		card.setPosition(320, 150);
-		for (s in [ring, card])
+		front.push(card);
+		for (i in 0...tracks.length)
+		{
+			var icon = face(tracks[i].icon, 335 + i * 115, 160, 110);
+			if (SongBook.hidden(tracks[i].id)) icon.color = 0xFF111111;
+			front.push(icon);
+		}
+		for (s in front)
 		{
 			var x = s.x;
 			s.x = x + step * 720;
-			s.angle = step * 10;
-			FlxTween.tween(s, {x: x, angle: 0}, 0.45, {ease: FlxEase.backOut});
+			FlxTween.tween(s, {x: x}, 0.45, {ease: FlxEase.backOut});
 		}
+		if (anyNew) newBadge(875, 130);
 
-		var name = SongBook.WEEKS[week].name;
+		var name = weeks[week].name;
 		var gap = name.length > 10 ? 38 : 52;
 		var start = 640 - name.length * gap / 2;
 		for (i in 0...name.length)
@@ -230,23 +289,19 @@ class WeekSelectState extends RecoveredBase
 			FlxTween.tween(letter, {alpha: 1, y: 390}, 0.25, {startDelay: 0.1 + i * 0.03, ease: FlxEase.backOut});
 		}
 
-		var score = 0;
-		var rating:Float = 0;
-		var done = 0;
-		for (t in SongBook.WEEKS[week].tracks)
+		box(320, 502, 640, 90, 0xEE2E1245);
+		box(638, 512, 4, 68, FlxColor.WHITE, 0);
+		keep(txt('PUNTOS', 330, 505, 300, 28));
+		keep(txt('PRECISION', 650, 505, 300, 28));
+		keep(txt(Std.string(score), 330, 540, 300, 38, 'numeros.ttf'));
+		keep(txt(Math.floor(rating * 100) + '%', 650, 540, 300, 38, 'numeros.ttf'));
+
+		keep(txt(done + ' de ' + tracks.length + ' completadas', 320, 604, 640, 26, 'vcr.ttf'));
+		for (i in 0...weeks.length)
 		{
-			score += SongBook.score(t.id);
-			if (SongBook.passed(t.id))
-			{
-				rating += SongBook.rating(t.id);
-				done++;
-			}
+			var on = i == week;
+			box(640 - weeks.length * 25 + i * 50 + 12, 648, 26, 26, on ? 0xFFFFE44D : 0x99FFFFFF, 26);
 		}
-		if (done > 0) rating /= done;
-		keep(txt('PUNTOS', 330, 484, 300, 30));
-		keep(txt('PRECISION', 650, 484, 300, 30));
-		keep(txt(Std.string(score), 330, 522, 300, 40, 'numeros.ttf'));
-		keep(txt(Math.floor(rating * 100) + '%', 650, 522, 300, 40, 'numeros.ttf'));
 	}
 
 	function showWeek()
@@ -272,6 +327,7 @@ class WeekSelectState extends RecoveredBase
 			var name = keep(txt(text, 210, y + 20, 640, t.name.length > 12 ? 38 : 52, t.font));
 			name.color = on ? 0xFFFFE44D : 0xFFBBBBBB;
 			if (on) songText = name;
+			if (SongBook.isNew(t.id)) newBadge(770, y - 18);
 			for (s in [pill, icon, cast(name, FlxSprite)]) s.alpha = on ? 1 : 0.6;
 		}
 
@@ -409,16 +465,25 @@ class WeekSelectState extends RecoveredBase
 		}
 		else if (!inWeek)
 		{
-			if (controls.UI_LEFT_P || controls.UI_RIGHT_P || tapLeft || tapRight)
+			if (tap && !tapLeft && !tapRight) startX = mx;
+			var swipe = 0;
+			var chosen = false;
+			if (FlxG.mouse.justReleased && startX >= 0)
 			{
-				var step = controls.UI_RIGHT_P || tapRight ? 1 : -1;
+				if (Math.abs(mx - startX) > 80) swipe = mx < startX ? 1 : -1;
+				else chosen = mx > 320 && mx < 960 && my > 150 && my < 470;
+				startX = -1;
+			}
+			if (controls.UI_LEFT_P || controls.UI_RIGHT_P || tapLeft || tapRight || swipe != 0)
+			{
+				var step = controls.UI_RIGHT_P || tapRight || swipe > 0 ? 1 : -1;
 				week = FlxMath.wrap(week + step, 0, SongBook.WEEKS.length - 1);
 				boost = 1;
 				boostDir = -step;
 				sfx('scrollMenu');
 				showList(step);
 			}
-			else if (controls.ACCEPT || (tap && mx > 320 && mx < 960 && my > 150 && my < 470))
+			else if (controls.ACCEPT || chosen)
 			{
 				sfx('confirmMenu');
 				inWeek = true;

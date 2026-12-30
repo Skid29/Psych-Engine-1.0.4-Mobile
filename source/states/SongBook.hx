@@ -62,6 +62,21 @@ class SongBook
 		return track != null && track.secret && !passed(id);
 	}
 
+	public static function isNew(id:String):Bool
+	{
+		var played:Array<String> = FlxG.save.data.played;
+		return hidden(id) && (played == null || played.indexOf(id) < 0);
+	}
+
+	public static function markPlayed(id:String)
+	{
+		var played:Array<String> = FlxG.save.data.played == null ? [] : FlxG.save.data.played;
+		if (played.indexOf(id) >= 0) return;
+		played.push(id);
+		FlxG.save.data.played = played;
+		FlxG.save.flush();
+	}
+
 	// Letras al azar del mismo largo que el nombre
 	public static function scramble(name:String):String
 	{

@@ -107,6 +107,7 @@ class FreeplayState extends MusicBeatState
 		bg.antialiasing = ClientPrefs.data.antialiasing;
 		add(bg);
 		bg.screenCenter();
+		bg.scale.x *= states.ScreenFit.wide(); // pantalla completa
 
 		grpSongs = new FlxTypedGroup<Alphabet>();
 		add(grpSongs);

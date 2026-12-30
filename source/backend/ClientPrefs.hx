@@ -16,6 +16,7 @@ import states.TitleState;
 	public var autoPause:Bool = true;
 	public var antialiasing:Bool = true;
 	public var fullScreenStretch:Bool = false;
+	public var touchPointer:String = 'Menus';
 	public var fnfArrows:Bool = false;
 	public var openFreeplay:Bool = false; // botones del menu de opciones
 	public var openMods:Bool = false;

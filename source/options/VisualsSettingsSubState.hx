@@ -191,6 +191,12 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 		background.displayFormat = '%v%';
 		addOption(background);
 
+		addOption(new Option('Indicador tactil',
+			'Circulo que sigue tu dedo.',
+			'touchPointer',
+			STRING,
+			['Menus', 'Siempre', 'No']));
+
 		addOption(new Option('Flechas FNF Mobile',
 			'Flechas abajo como FNF Mobile: se tocan directamente.',
 			'fnfArrows',

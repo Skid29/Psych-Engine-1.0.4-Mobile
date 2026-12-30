@@ -207,6 +207,7 @@ class RecoveredPause extends MusicBeatSubstate
 			{
 				for (s in question)
 				{
+					FlxTween.cancelTweensOf(s);
 					remove(s, true);
 					s.destroy();
 				}
@@ -253,12 +254,18 @@ class RecoveredPause extends MusicBeatSubstate
 		FlxG.sound.play(Paths.sound('scrollMenu'));
 		if (options[selected] == 'EXIT')
 		{
-			question.push(rect(0, 0, 1280, 720, 0xDD000000));
-			question.push(text('SEGURO QUIERES SALIR?', 0, 250, 1280, 48));
-			question.push(rect(340, 390, 260, 100, 0xFFD64550));
-			question.push(text('SI', 340, 415, 260, 48));
-			question.push(rect(680, 390, 260, 100, 0xFF4C9A4C));
-			question.push(text('NO', 680, 415, 260, 48));
+			var pieces = states.GardenUI.exitSign('YA TE VAS');
+			for (i in 0...pieces.length)
+			{
+				var piece = pieces[i];
+				piece.cameras = [cam];
+				add(piece);
+				question.push(piece);
+				if (i == 0) continue;
+				var y = piece.y;
+				piece.y = y - 700;
+				FlxTween.tween(piece, {y: y}, 0.45, {ease: FlxEase.backOut});
+			}
 			return;
 		}
 

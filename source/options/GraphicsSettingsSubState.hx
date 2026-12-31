@@ -59,6 +59,11 @@ class GraphicsSettingsSubState extends BaseOptionsMenu
 		option.onChange = onChangeFramerate;
 		#end
 
+		addOption(new Option('Menu con shaders',
+			'Cielo y nubes en el menu y en las semanas.',
+			'shaderMenu',
+			BOOL));
+
 		super();
 		insert(1, boyfriend);
 	}

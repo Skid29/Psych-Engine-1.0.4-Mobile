@@ -24,7 +24,7 @@ class ShaderSky extends FlxSprite
 	var theme:Int;
 	var now:Array<Float> = [];
 	var time:Float = 0;
-	var frames:Int = 0;
+	var shownFrames:Int = 0;
 
 	// Si el juego se cerró la vez anterior al usar el shader, se apaga solo
 	public static function enabled():Bool
@@ -131,7 +131,7 @@ class ShaderSky extends FlxSprite
 		var step = Math.min(1, elapsed * 3);
 		for (i in 0...now.length) now[i] += (goal[i] - now[i]) * step;
 		apply();
-		if (frames < 45 && ++frames == 45) safe();
+		if (shownFrames < 45 && ++shownFrames == 45) safe();
 	}
 
 	static function safe()

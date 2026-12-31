@@ -141,7 +141,8 @@ class WeekSelectState extends RecoveredBase
 			sky.loadGraphic(Paths.image('FONDO/cielo/' + skies[index]));
 			grass.loadGraphic(Paths.image('FONDO/cesped/' + grasses[index]));
 		}
-		for (old in shaderSky == null ? [oldSky, oldGrass] : [])
+		var fading:Array<FlxSprite> = shaderSky == null ? [oldSky, oldGrass] : [];
+		for (old in fading)
 		{
 			FlxTween.cancelTweensOf(old);
 			old.visible = old.graphic != null;

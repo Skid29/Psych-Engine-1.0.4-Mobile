@@ -56,30 +56,54 @@ class RecoveredMenuState extends RecoveredBase
 
 	var grass:FlxSprite;
 
-	override function create()
+	// Menú con shaders: cielo, bosque y logo en 3 capas
+	var shaderMenu:Bool = false;
+	var logoWords:Array<FlxSprite> = [];
+	var drops:Array<Float> = [0, 0];
+	var playY:Float = 380;
+
+	static function hourTheme():Int
 	{
-		if (restarted)
-		{
-			// La pantalla anterior ya no existe: ahora sí se puede limpiar
-			restarted = false;
-			Paths.clearStoredMemory();
-			Paths.clearUnusedMemory();
-		}
-		super.create();
-		pickTheme();
-		pic('FONDO/cielo/' + skyName).scale.x = ScreenFit.wide();
-		for (data in cloudInfo) clouds.push(pic('FONDO/nubes/' + folder + data[0]));
-		playCloud = pic('FONDO/nubes/' + folder + 'uno', 920 - play[0], 385 - play[1]);
-		playCloud.origin.set(play[0], play[1]);
-		grass = pic('FONDO/cesped/' + grassName);
+		var hour = Date.now().getHours();
+		return hour >= 6 && hour < 17 ? 0 : hour >= 17 && hour < 19 ? 1 : 2;
+	}
+
+	function buildShaderMenu()
+	{
+		var theme = hourTheme();
+		add(new ShaderSky(theme));
+		// Las nubes dibujadas no se usan en este modo
+		for (i in 0...3) clouds.push(new FlxSprite());
+		playCloud = new FlxSprite();
+		grass = pic('MENUORIGINS/cesped');
 		grass.scale.x = 1.02 * ScreenFit.wide();
-		playText = txt('PLAY', 710, 380, 400, 56);
-		logo = pic('MENU/logo');
+		grass.color = [0xFFFFFFFF, 0xFFFFC7A8, 0xFF6F78C8][theme];
+		playY = 270;
+		playText = txt('PLAY', 700, playY, 460, 110);
+		playText.borderColor = 0xFF0B1E4A;
+		playText.borderSize = 8;
+		logo = pic('MENUORIGINS/logo1');
 		logo.origin.set(368, 267);
-		gear = pic('MENU/opciones');
-		gear.origin.set(100, 623);
-		exit = pic('MENU/salir');
-		exit.origin.set(1180, 630);
+		for (i in 0...2)
+		{
+			var word = pic('MENUORIGINS/logo' + (i + 2));
+			word.origin.set(368, 267);
+			logoWords.push(word);
+			// Cada parte del logo cae por separado
+			drops[i] = -600;
+			FlxTween.num(-600, 0, 0.55, {startDelay: 0.9 + i * 0.3, ease: FlxEase.backOut}, function(v:Float) drops[i] = v);
+		}
+		gear = pic('MENUORIGINS/opciones');
+		gear.origin.set(130, 617);
+		exit = pic('MENUORIGINS/salir');
+		exit.origin.set(1192, 635);
+	}
+
+	function buildClassic()
+	{
+		shaderMenu = ShaderSky.enabled();
+		if (shaderMenu) buildShaderMenu();
+		else buildClassic();
 		profileBack = new FlxSprite(1110, 20).makeGraphic(140, 140, 0x99000000);
 		add(profileBack);
 		profile = ProfileState.photo(ClientPrefs.data.profile, 1120, 25, 120);
@@ -192,6 +216,18 @@ class RecoveredMenuState extends RecoveredBase
 	{
 		super.update(elapsed);
 		beat(elapsed);
+		for (i in 0...logoWords.length)
+		{
+			var word = logoWords[i];
+			word.x = logo.x;
+			word.y = logo.y + drops[i];
+			word.scale.set(logo.scale.x, logo.scale.y);
+		}
+		if (shaderMenu && !onTitle && playText.visible)
+		{
+			playY = 270 + Math.sin(clock * 2) * 8;
+			playText.scale.set(1 + hit * 0.1, 1 + hit * 0.1);
+		}
 		profile.visible = profileBack.visible = profileText.visible = !onTitle;
 
 		if (question.length > 0)
@@ -245,7 +281,7 @@ class RecoveredMenuState extends RecoveredBase
 		playCloud.scale.set(play[2] * (1 + hit * 0.06), play[2] * (1 + hit * 0.06));
 		var float = Math.sin(clock * 2) * 9;
 		playCloud.y = 385 - play[1] + float;
-		playText.y = 380 + float;
+		playText.y = shaderMenu ? playY : 380 + float;
 		exit.x = Math.sin(clock * 5) * 4;
 
 		if (tapped(1110, 20, 1250, 165))
@@ -254,7 +290,7 @@ class RecoveredMenuState extends RecoveredBase
 			sfx('confirmMenu');
 			MusicBeatState.switchState(new ProfileState());
 		}
-		else if (controls.ACCEPT || tapped(650, 290, 1190, 470))
+		else if (controls.ACCEPT || tapped(650, shaderMenu ? 220 : 290, 1190, 470))
 		{
 			ready = false;
 			sfx('confirmMenu');

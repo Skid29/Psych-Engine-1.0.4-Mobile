@@ -26,6 +26,7 @@ class WeekSelectState extends RecoveredBase
 		[['cuatro', 3, 597, 15], ['uno', 454, 997, 25], ['tres', 519, 1053, 9], ['dos', 505, 1191, 19]]
 	];
 
+	var shaderSky:ShaderSky;
 	var sky:FlxSprite;
 	var oldSky:FlxSprite;
 	var grass:FlxSprite;
@@ -71,6 +72,13 @@ class WeekSelectState extends RecoveredBase
 			cloud.alpha = i > 3 ? 0.8 : 1;
 			clouds.push(cloud);
 		}
+		if (ShaderSky.enabled())
+		{
+			shaderSky = new ShaderSky(themeFor(0));
+			add(shaderSky);
+			sky.visible = oldSky.visible = false;
+			for (cloud in clouds) cloud.visible = false;
+		}
 		for (i in 0...24)
 		{
 			var bar = pic('fpui/bar', 11 + i * 53, 540);
@@ -80,6 +88,12 @@ class WeekSelectState extends RecoveredBase
 		grass = pic(null);
 		oldGrass = pic(null);
 		for (s in [sky, oldSky, grass, oldGrass]) s.scale.x = ScreenFit.wide();
+		if (shaderSky != null)
+		{
+			grass.loadGraphic(Paths.image('MENUORIGINS/cesped'));
+			grass.scale.x = 1.02 * ScreenFit.wide();
+			oldGrass.visible = false;
+		}
 		for (i in 0...40)
 		{
 			var drop = new FlxSprite(FlxG.random.int(0, 1400), FlxG.random.int(-30, 720));
@@ -94,7 +108,7 @@ class WeekSelectState extends RecoveredBase
 		add(leftArrow);
 		rightArrow = CharacterSheet.arrow(1000, 250, 100, 130, false);
 		add(rightArrow);
-		pic('MENU/salir');
+		pic(shaderSky != null ? 'MENUORIGINS/salir' : 'MENU/salir');
 
 		setBackground(0);
 		showList(0);
@@ -105,25 +119,36 @@ class WeekSelectState extends RecoveredBase
 	function track():Track
 		return SongBook.WEEKS[week].tracks[choice];
 
+	// Tema del cielo: en la lista según la hora, en una semana según la canción
+	function themeFor(index:Int):Int
+	{
+		if (inWeek) return index + 1;
+		var hour = Date.now().getHours();
+		return hour >= 6 && hour < 17 ? 0 : hour >= 17 && hour < 19 ? 1 : 2;
+	}
+
 	function setBackground(index:Int)
 	{
 		if (index == current) return;
-		if (current >= 0)
+		if (current >= 0 && shaderSky == null)
 		{
 			oldSky.loadGraphic(Paths.image('FONDO/cielo/' + skies[current]));
 			oldGrass.loadGraphic(Paths.image('FONDO/cesped/' + grasses[current]));
 		}
 		current = index;
-		sky.loadGraphic(Paths.image('FONDO/cielo/' + skies[index]));
-		grass.loadGraphic(Paths.image('FONDO/cesped/' + grasses[index]));
-		for (old in [oldSky, oldGrass])
+		if (shaderSky == null)
+		{
+			sky.loadGraphic(Paths.image('FONDO/cielo/' + skies[index]));
+			grass.loadGraphic(Paths.image('FONDO/cesped/' + grasses[index]));
+		}
+		for (old in shaderSky == null ? [oldSky, oldGrass] : [])
 		{
 			FlxTween.cancelTweensOf(old);
 			old.visible = old.graphic != null;
 			old.alpha = 1;
 			FlxTween.tween(old, {alpha: 0}, 0.7, {ease: FlxEase.quadInOut});
 		}
-		for (i in 0...8)
+		for (i in 0...(shaderSky == null ? 8 : 0))
 		{
 			var data = cloudInfo[index][i % 4];
 			var left:Float = data[1];
@@ -365,6 +390,12 @@ class WeekSelectState extends RecoveredBase
 		super.update(elapsed);
 		beat(elapsed);
 		boost = Math.max(0, boost - elapsed * 2);
+		if (shaderSky != null)
+		{
+			var theme = themeFor(current);
+			shaderSky.setTheme(theme);
+			grass.color = [0xFFFFFFFF, 0xFFFFC7A8, 0xFF6F78C8, 0xFF5A6482][theme];
+		}
 
 		for (i in 0...8)
 		{

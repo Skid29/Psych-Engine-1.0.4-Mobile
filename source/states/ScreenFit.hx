@@ -38,11 +38,15 @@ class ScreenFit
 
 		// Las capas oscuras o de color de pantalla completa también se ensanchan
 		if (!on || FlxG.state == null) return;
+		// No hace falta revisar en cada cuadro
+		if (++tick < 6) return;
+		tick = 0;
 		widen(FlxG.state.members);
 		if (FlxG.state.subState != null) widen(FlxG.state.subState.members);
 	}
 
 	static var solid:Map<FlxGraphic, Bool> = new Map();
+	static var tick:Int = 0;
 
 	static function widen(members:Array<FlxBasic>)
 	{
@@ -80,16 +84,27 @@ class ScreenFit
 		if (known != null) return known;
 		var result = false;
 		var bitmap = graphic.bitmap;
-		if (bitmap != null && bitmap.readable)
+		// Las imágenes guardadas en la GPU no se pueden leer: nunca son cuadros lisos
+		var readable = false;
+		@:privateAccess
 		{
-			var w = bitmap.width;
-			var h = bitmap.height;
-			var color = bitmap.getPixel32(0, 0);
-			// Transparente en las esquinas = dibujo (logo, botones), no un cuadro
-			result = (color >>> 24) != 0
-				&& bitmap.getPixel32(w >> 1, h >> 1) == color
-				&& bitmap.getPixel32(w - 1, h - 1) == color
-				&& bitmap.getPixel32(w >> 2, h >> 1) == color;
+			readable = bitmap != null && bitmap.readable && bitmap.image != null && bitmap.image.buffer != null
+				&& bitmap.image.buffer.data != null;
+		}
+		if (readable)
+		{
+			try
+			{
+				var w = bitmap.width;
+				var h = bitmap.height;
+				var color = bitmap.getPixel32(0, 0);
+				// Transparente en las esquinas = dibujo (logo, botones), no un cuadro
+				result = (color >>> 24) != 0
+					&& bitmap.getPixel32(w >> 1, h >> 1) == color
+					&& bitmap.getPixel32(w - 1, h - 1) == color
+					&& bitmap.getPixel32(w >> 2, h >> 1) == color;
+			}
+			catch (e:Dynamic) result = false;
 		}
 		solid.set(graphic, result);
 		return result;

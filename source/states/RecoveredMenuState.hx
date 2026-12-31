@@ -249,20 +249,58 @@ class RecoveredMenuState extends RecoveredBase
 		question = [];
 	}
 
+	function warningPiece<T:FlxSprite>(s:T):T
+	{
+		add(s);
+		warning.push(s);
+		return s;
+	}
+
 	function showWarning()
 	{
-		var back = new FlxSprite(-300, 0).makeGraphic(1880, 720, 0xF2120822);
-		add(back);
-		warning.push(back);
-		var box = new FlxSprite(340, 600).makeGraphic(600, 90, 0xFF4C9A4C);
-		add(box);
-		warning.push(box);
-		var heading = txt('AVISO ANTES DE JUGAR', 0, 50, 1280, 52, 'vcr.ttf');
-		heading.color = 0xFFFFD54A;
-		warningText = txt(WARNING[0], 140, 170, 1000, 34, 'vcr.ttf');
-		warningButton = txt('SIGUIENTE', 340, 625, 600, 40, 'vcr.ttf');
-		for (t in [heading, warningText, warningButton])
-			warning.push(t);
+		warningPiece(GardenUI.box(-300, 0, 1880, 720, 0xF2160A2C, 0));
+		// Luces flotando
+		for (i in 0...14)
+		{
+			var size = FlxG.random.int(10, 26);
+			var light = warningPiece(GardenUI.box(FlxG.random.int(0, 1270), FlxG.random.int(80, 700), size, size,
+				[0xFFFFD54A, 0xFFFF7AA8, 0xFF7BE0FF][i % 3], size));
+			light.alpha = 0.5;
+			FlxTween.tween(light, {y: light.y - FlxG.random.int(40, 110), alpha: 0.1}, FlxG.random.float(1.2, 2.6), {type: PINGPONG, ease: FlxEase.sineInOut});
+		}
+
+		var card:Array<FlxSprite> = [
+			warningPiece(GardenUI.box(102, 118, 1076, 476, 0xFFFFD54A, 70)),
+			warningPiece(GardenUI.box(112, 128, 1056, 456, 0xFF3B1F66, 62))
+		];
+		var ribbon = warningPiece(GardenUI.box(300, 46, 680, 100, 0xFFFF5C8A, 100));
+		var heading = warningPiece(txt('AVISO ANTES DE JUGAR', 300, 72, 680, 42, 'vcr.ttf'));
+		warningText = warningPiece(txt(WARNING[0], 160, 185, 960, 32, 'vcr.ttf'));
+		var button = warningPiece(GardenUI.box(440, 608, 400, 90, 0xFF5BBF4A, 90));
+		warningButton = warningPiece(txt('SIGUIENTE', 440, 632, 400, 38, 'vcr.ttf'));
+
+		// La tarjeta sube con rebote, la cinta cae y el botón late
+		card.push(warningText);
+		for (s in card)
+		{
+			var y = s.y;
+			s.y = y + 700;
+			FlxTween.tween(s, {y: y}, 0.6, {ease: FlxEase.backOut});
+		}
+		var top:Array<FlxSprite> = [ribbon, heading];
+		for (s in top)
+		{
+			var y = s.y;
+			s.y = y - 300;
+			FlxTween.tween(s, {y: y}, 0.55, {startDelay: 0.35, ease: FlxEase.bounceOut});
+		}
+		var bottom:Array<FlxSprite> = [button, warningButton];
+		for (s in bottom)
+		{
+			s.scale.set(0, 0);
+			FlxTween.tween(s.scale, {x: 1, y: 1}, 0.4, {startDelay: 0.6, ease: FlxEase.backOut,
+				onComplete: function(_) FlxTween.tween(s.scale, {x: 1.08, y: 1.08}, 0.6, {type: PINGPONG, ease: FlxEase.sineInOut})});
+		}
 	}
 
 	// Siguiente página o cerrar el aviso
@@ -273,16 +311,24 @@ class RecoveredMenuState extends RecoveredBase
 		if (page < WARNING.length)
 		{
 			warningText.text = WARNING[page];
+			warningText.x = 1300;
+			FlxTween.tween(warningText, {x: 160}, 0.45, {ease: FlxEase.backOut});
 			warningButton.text = 'ENTENDIDO';
 			return;
 		}
 		warned = true;
-		for (s in warning)
-		{
-			remove(s, true);
-			s.destroy();
-		}
+		var closing = warning;
 		warning = [];
+		for (s in closing)
+		{
+			FlxTween.cancelTweensOf(s);
+			FlxTween.cancelTweensOf(s.scale);
+			FlxTween.tween(s, {alpha: 0, y: s.y + 60}, 0.3, {onComplete: function(_)
+			{
+				remove(s, true);
+				s.destroy();
+			}});
+		}
 	}
 
 	override function update(elapsed:Float)
@@ -291,7 +337,7 @@ class RecoveredMenuState extends RecoveredBase
 		beat(elapsed);
 		if (warning.length > 0)
 		{
-			if (controls.ACCEPT || (FlxG.mouse.justPressed && FlxG.mouse.y > 580 && FlxG.mouse.x > 340 && FlxG.mouse.x < 940))
+			if (controls.ACCEPT || (FlxG.mouse.justPressed && FlxG.mouse.y > 595 && FlxG.mouse.x > 400 && FlxG.mouse.x < 880))
 				nextWarning();
 			return;
 		}

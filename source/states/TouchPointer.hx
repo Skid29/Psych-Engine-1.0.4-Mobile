@@ -80,7 +80,7 @@ class TouchPointer extends Sprite
 		{
 			var dot = dots.get(id);
 			var info = last.get(id);
-			dot.scaleX = dot.scaleY = size;
+			dot.scaleX = dot.scaleY = size * 0.65;
 			if (info == null)
 			{
 				// Ya se soltó: se desvanece

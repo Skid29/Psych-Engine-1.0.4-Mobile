@@ -7,6 +7,16 @@ import options.OptionsState;
 class RecoveredMenuState extends RecoveredBase
 {
 	static var sawTitle:Bool = false;
+	static var warned:Bool = false;
+	var warning:Array<FlxSprite> = [];
+	var warningText:FlxText;
+	var warningButton:FlxText;
+	var page:Int = 0;
+
+	static final WARNING:Array<String> = [
+		'Este mod de Friday Night Funkin\' está hecho con fines de entretenimiento y diversión. Sus canciones son covers y representan una interpretación de los personajes y sus historias.\n\nQueremos dejar claro que este proyecto no busca burlarse, ofender, desprestigiar ni faltar al respeto a ningún personaje, creador o comunidad.',
+		'Pedimos que no se tome este mod como una forma de atacar o hacer comentarios negativos sobre el contenido original. Todo está realizado por diversión y como una muestra de creatividad y aprecio por estos personajes.\n\n¡Disfruta del mod y recuerda respetar el trabajo de los demás!'
+	];
 	public static var restarted:Bool = false; // se acaban de cambiar los mods
 
 	// cielo/césped, nubes, datos de la nube PLAY y nubes del fondo
@@ -101,6 +111,32 @@ class RecoveredMenuState extends RecoveredBase
 
 	function buildClassic()
 	{
+		pic('FONDO/cielo/' + skyName).scale.x = ScreenFit.wide();
+		for (data in cloudInfo) clouds.push(pic('FONDO/nubes/' + folder + data[0]));
+		playCloud = pic('FONDO/nubes/' + folder + 'uno', 920 - play[0], 385 - play[1]);
+		playCloud.origin.set(play[0], play[1]);
+		grass = pic('FONDO/cesped/' + grassName);
+		grass.scale.x = 1.02 * ScreenFit.wide();
+		playText = txt('PLAY', 710, 380, 400, 56);
+		logo = pic('MENU/logo');
+		logo.origin.set(368, 267);
+		gear = pic('MENU/opciones');
+		gear.origin.set(100, 623);
+		exit = pic('MENU/salir');
+		exit.origin.set(1180, 630);
+	}
+
+	override function create()
+	{
+		if (restarted)
+		{
+			// La pantalla anterior ya no existe: ahora sí se puede limpiar
+			restarted = false;
+			Paths.clearStoredMemory();
+			Paths.clearUnusedMemory();
+		}
+		super.create();
+		pickTheme();
 		shaderMenu = ShaderSky.enabled();
 		if (shaderMenu) buildShaderMenu();
 		else buildClassic();
@@ -139,6 +175,7 @@ class RecoveredMenuState extends RecoveredBase
 
 		music('ambiente');
 		openCloud();
+		if (!warned) showWarning();
 	}
 
 	function popButtons(delay:Float)
@@ -212,10 +249,52 @@ class RecoveredMenuState extends RecoveredBase
 		question = [];
 	}
 
+	function showWarning()
+	{
+		var back = new FlxSprite(-300, 0).makeGraphic(1880, 720, 0xF2120822);
+		add(back);
+		warning.push(back);
+		var box = new FlxSprite(340, 600).makeGraphic(600, 90, 0xFF4C9A4C);
+		add(box);
+		warning.push(box);
+		var heading = txt('AVISO ANTES DE JUGAR', 0, 50, 1280, 52, 'vcr.ttf');
+		heading.color = 0xFFFFD54A;
+		warningText = txt(WARNING[0], 140, 170, 1000, 34, 'vcr.ttf');
+		warningButton = txt('SIGUIENTE', 340, 625, 600, 40, 'vcr.ttf');
+		for (t in [heading, warningText, warningButton])
+			warning.push(t);
+	}
+
+	// Siguiente página o cerrar el aviso
+	function nextWarning()
+	{
+		sfx('confirmMenu');
+		page++;
+		if (page < WARNING.length)
+		{
+			warningText.text = WARNING[page];
+			warningButton.text = 'ENTENDIDO';
+			return;
+		}
+		warned = true;
+		for (s in warning)
+		{
+			remove(s, true);
+			s.destroy();
+		}
+		warning = [];
+	}
+
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
 		beat(elapsed);
+		if (warning.length > 0)
+		{
+			if (controls.ACCEPT || (FlxG.mouse.justPressed && FlxG.mouse.y > 580 && FlxG.mouse.x > 340 && FlxG.mouse.x < 940))
+				nextWarning();
+			return;
+		}
 		for (i in 0...logoWords.length)
 		{
 			var word = logoWords[i];

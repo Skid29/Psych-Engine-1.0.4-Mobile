@@ -56,14 +56,14 @@ class ProfileState extends RecoveredBase
 		piece(GardenUI.box(380, 8, 520, 76, 0xFF3B1F66, 70), 0);
 		piece(txt('PERFIL', 380, 18, 520, 52), 0);
 
-		// Tarjeta grande del personaje
-		piece(GardenUI.box(52, 92, 456, 426, 0xFFFFD54A, 60), 0.05);
-		frame = piece(GardenUI.box(60, 100, 440, 410, FlxColor.WHITE, 52), 0.05);
-		piece(GardenUI.box(130, 115, 300, 300, 0x44FFFFFF, 300), 0.1);
-		big = piece(photo(NAMES[selected], 145, 125, 270), 0.1);
-		nameText = piece(txt('', 60, 398, 440, 46), 0.15);
-		story = piece(GardenUI.box(140, 450, 280, 52, 0xFF2E1245, 50), 0.15);
-		piece(txt('VER HISTORIA', 140, 460, 280, 28, 'vcr.ttf'), 0.15);
+		// Retrato circular del personaje
+		piece(GardenUI.box(100, 82, 360, 360, 0xFFFFD54A, 360), 0.05);
+		frame = piece(GardenUI.box(110, 92, 340, 340, FlxColor.WHITE, 340), 0.05);
+		piece(GardenUI.box(132, 114, 296, 296, 0x44FFFFFF, 296), 0.1);
+		big = piece(photo(NAMES[selected], 160, 140, 240), 0.1);
+		nameText = piece(txt('', 60, 440, 440, 40), 0.15);
+		story = piece(GardenUI.box(140, 496, 280, 44, 0xFF2E1245, 44), 0.15);
+		piece(txt('VER HISTORIA', 140, 503, 280, 26, 'vcr.ttf'), 0.15);
 
 		var stats = FlxG.save.data.profileStats;
 		var value = function(key:String):Int
@@ -104,10 +104,10 @@ class ProfileState extends RecoveredBase
 		{
 			var x = 196 + i * 146;
 			var delay = 0.2 + i * 0.05;
-			var card = piece(GardenUI.box(x, 545, 132, 158, FlxColor.WHITE, 34), delay);
+			var card = piece(GardenUI.box(x, 566, 120, 120, FlxColor.WHITE, 120), delay);
 			card.color = COLORS[i];
-			var face = piece(photo(NAMES[i], x + 16, 552, 100), delay);
-			var name = piece(txt(TITLES[i], x, 662, 132, 22, 'vcr.ttf'), delay);
+			var face = piece(photo(NAMES[i], x + 12, 578, 96), delay);
+			var name = piece(txt(TITLES[i], x - 10, 692, 140, 20, 'vcr.ttf'), delay);
 			cards.push([card, face, name]);
 		}
 		back = piece(GardenUI.box(16, 612, 160, 76, 0xFFD64550, 50), 0.2);
@@ -123,7 +123,7 @@ class ProfileState extends RecoveredBase
 		selected = index;
 		ClientPrefs.data.profile = NAMES[index];
 		frame.color = COLORS[index];
-		picture(big, NAMES[index], 270);
+		picture(big, NAMES[index], 240);
 		var size = big.scale.x;
 		big.scale.set(size * 0.6, size * 0.6);
 		FlxTween.cancelTweensOf(big.scale);
@@ -136,7 +136,7 @@ class ProfileState extends RecoveredBase
 			for (part in 0...3)
 			{
 				var s = cards[i][part];
-				var y = [545, 552, 662][part] - (on ? 22 : 0);
+				var y = [566, 578, 692][part] - (on ? 16 : 0);
 				FlxTween.cancelTweensOf(s);
 				FlxTween.tween(s, {y: y, alpha: on ? 1 : 0.55}, 0.25, {ease: FlxEase.backOut});
 			}

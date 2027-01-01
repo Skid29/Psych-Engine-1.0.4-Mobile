@@ -34,6 +34,8 @@ class WeekSelectState extends RecoveredBase
 	var clouds:Array<FlxSprite> = [];
 	var bars:Array<FlxSprite> = [];
 	var drops:Array<FlxSprite> = [];
+	var splashes:Array<FlxSprite> = [];
+	var mist:FlxSprite;
 	var current:Int = -1;
 	var boost:Float = 0;
 	var boostDir:Int = 0;
@@ -94,19 +96,30 @@ class WeekSelectState extends RecoveredBase
 			grass.scale.x = 1.02 * ScreenFit.wide();
 			oldGrass.visible = false;
 		}
-		for (i in 0...40)
+		mist = new FlxSprite(-300, 470).makeGraphic(1880, 250, 0xFFB9C6E8);
+		mist.alpha = 0.16;
+		add(mist);
+		for (i in 0...100)
 		{
-			var drop = new FlxSprite(FlxG.random.int(0, 1400), FlxG.random.int(-30, 720));
-			drop.makeGraphic(2, FlxG.random.int(16, 30), 0xFFBFD4FF);
-			drop.angle = 10;
-			drop.alpha = 0.45;
+			var depth = i % 3; // 0 lejos, 2 cerca
+			var drop = new FlxSprite(FlxG.random.int(-250, 1620), FlxG.random.int(-60, 720));
+			drop.makeGraphic(1 + depth, 14 + depth * 14, 0xFFD6E4FF);
+			drop.angle = 11;
+			drop.alpha = 0.25 + depth * 0.18;
 			add(drop);
 			drops.push(drop);
 		}
+		for (i in 0...18)
+		{
+			var splash = GardenUI.box(0, 0, 26, 8, 0xFFD6E4FF, 8);
+			splash.alpha = 0;
+			add(splash);
+			splashes.push(splash);
+		}
 		title = txt('', 0, 28, 1280, 72);
-		leftArrow = CharacterSheet.arrow(180, 250, 100, 130, true);
+		leftArrow = GardenUI.roundArrow(180, 255, true);
 		add(leftArrow);
-		rightArrow = CharacterSheet.arrow(1000, 250, 100, 130, false);
+		rightArrow = GardenUI.roundArrow(980, 255, false);
 		add(rightArrow);
 		pic(shaderSky != null ? 'MENUORIGINS/salir' : 'MENU/salir');
 
@@ -163,6 +176,8 @@ class WeekSelectState extends RecoveredBase
 			}
 		}
 		for (drop in drops) drop.visible = index == 2;
+		for (splash in splashes) splash.visible = index == 2;
+		mist.visible = index == 2;
 		if (rainSound != null)
 		{
 			rainSound.stop();
@@ -261,15 +276,18 @@ class WeekSelectState extends RecoveredBase
 		for (side in [-1, 1])
 		{
 			var other = weeks[FlxMath.wrap(week + side, 0, weeks.length - 1)];
-			var peek = keep(pic('categoryLol'));
-			peek.setGraphicSize(300, 150);
-			peek.updateHitbox();
-			peek.setPosition(side < 0 ? -60 : 1040, 240);
-			peek.color = other.tracks[0].color;
-			peek.alpha = 0.55;
-			var x = peek.x;
-			peek.x = x + step * 250;
-			FlxTween.tween(peek, {x: x}, 0.35, {ease: FlxEase.quartOut});
+			var x = side < 0 ? 25 : 1105;
+			var rim = box(x, 250, 150, 150, 0xFF0B1E4A, 150);
+			var fill = box(x + 8, 258, 134, 134, other.tracks[0].color, 134);
+			var icon = face(other.tracks[0].icon, x + 25, 275, 100);
+			if (SongBook.hidden(other.tracks[0].id)) icon.color = 0xFF111111;
+			for (part in [rim, fill, icon])
+			{
+				var end = part.x;
+				part.x = end + step * 250;
+				part.alpha = 0.85;
+				FlxTween.tween(part, {x: end}, 0.35, {ease: FlxEase.quartOut});
+			}
 		}
 
 		var front:Array<FlxSprite> = [];
@@ -281,21 +299,27 @@ class WeekSelectState extends RecoveredBase
 			FlxTween.color(gold, 0.7, 0xFFFFC928, 0xFFFFF3A0, {type: PINGPONG});
 			front.push(gold);
 		}
-		var ring = keep(pic('fpui/card_ring'));
-		ring.setGraphicSize(660, 340);
-		ring.updateHitbox();
-		ring.setPosition(310, 140);
-		front.push(ring);
-		var card = keep(pic('categoryLol'));
-		card.setGraphicSize(640, 320);
-		card.updateHitbox();
-		card.setPosition(320, 150);
-		front.push(card);
+		var color = tracks[0].color;
+		front.push(box(308, 138, 664, 344, 0xFF0B1E4A, 90));
+		front.push(box(318, 148, 644, 324, 0xFFB5784A, 78));
+		front.push(box(344, 170, 592, 204, 0xFF0B1E4A, 60));
+		front.push(box(350, 176, 580, 192, color, 52));
+		front.push(box(370, 186, 540, 40, 0x33FFFFFF, 40));
+		// Iconos grandes en el centro
+		var size = tracks.length > 1 ? 180 : 200;
 		for (i in 0...tracks.length)
 		{
-			var icon = face(tracks[i].icon, 335 + i * 115, 160, 110);
+			var x = 640 - tracks.length * (size + 30) / 2 + i * (size + 30) + 15;
+			var icon = face(tracks[i].icon, x, 272 - size / 2, size);
 			if (SongBook.hidden(tracks[i].id)) icon.color = 0xFF111111;
 			front.push(icon);
+		}
+		// Hojas en las esquinas
+		for (leaf in [[296, 140, -35], [330, 122, 15], [940, 450, 150], [906, 468, 200]])
+		{
+			var s = box(leaf[0], leaf[1], 58, 30, 0xFF8BD44A, 30);
+			s.angle = leaf[2];
+			front.push(s);
 		}
 		for (s in front)
 		{
@@ -315,7 +339,8 @@ class WeekSelectState extends RecoveredBase
 			FlxTween.tween(letter, {alpha: 1, y: 390}, 0.25, {startDelay: 0.1 + i * 0.03, ease: FlxEase.backOut});
 		}
 
-		box(320, 502, 640, 90, 0xEE2E1245);
+		box(314, 496, 652, 102, 0xFF0B1E4A, 50);
+		box(322, 504, 636, 86, 0xFF8A5A34, 42);
 		box(638, 512, 4, 68, FlxColor.WHITE, 0);
 		keep(txt('PUNTOS', 330, 505, 300, 28));
 		keep(txt('PRECISION', 650, 505, 300, 28));
@@ -345,7 +370,8 @@ class WeekSelectState extends RecoveredBase
 			var t = tracks[i];
 			var on = i == choice;
 			var y = tracks.length == 1 ? 292 : 225 + i * 120;
-			var pill = box(200, y, 660, 90, on ? 0xEE1A0A26 : 0x99000000, 88);
+			var rim = box(193, y - 7, 674, 104, on ? 0xFF0B1E4A : 0x660B1E4A, 100);
+			var pill = box(200, y, 660, 90, on ? 0xFF8A5A34 : 0xAA5A3A22, 88);
 			pills.push(pill);
 			var icon = face(t.icon, 55, y - 20, 130);
 			if (SongBook.hidden(t.id)) icon.color = 0xFF222222;
@@ -360,9 +386,10 @@ class WeekSelectState extends RecoveredBase
 		disc = keep(pic('fpui/disc', 960, 200));
 		label = keep(pic('fpui/label', 1040, 280));
 		label.color = song.color;
-		var sleeve = keep(pic('fpui/frame', 890, 190));
-		sleeve.color = song.color;
-		portrait = face(song.icon, 920, 220, 220);
+		box(882, 182, 296, 296, 0xFF0B1E4A, 296);
+		box(892, 192, 276, 276, song.color, 276);
+		box(930, 205, 200, 60, 0x33FFFFFF, 60);
+		portrait = face(song.icon, 920, 220, 220); // dentro del círculo
 		portraitSize = portrait.scale.x;
 		if (secret) portrait.color = 0xFF111111;
 		keep(txt(song.diff.toUpperCase(), 870, 143, 320, 36));
@@ -420,14 +447,24 @@ class WeekSelectState extends RecoveredBase
 		}
 		if (current == 2)
 		{
-			for (i in 0...40)
+			for (i in 0...drops.length)
 			{
 				var drop = drops[i];
-				var speed = 650 + (i % 5) * 70;
-				drop.x -= speed * 0.18 * elapsed;
+				var speed = 650 + (i % 3) * 320 + (i % 5) * 40;
+				drop.x -= speed * 0.19 * elapsed;
 				drop.y += speed * elapsed;
-				if (drop.y > 720) drop.setPosition(FlxG.random.int(0, 1400), FlxG.random.int(-120, -30));
+				if (drop.y > 720) drop.setPosition(FlxG.random.int(-150, 1720), FlxG.random.int(-160, -40));
 			}
+			for (splash in splashes)
+			{
+				splash.alpha -= elapsed * 2.5;
+				splash.scale.x += elapsed * 3;
+				if (splash.alpha > 0 || !FlxG.random.bool(6)) continue;
+				splash.setPosition(FlxG.random.int(-200, 1450), FlxG.random.int(590, 710));
+				splash.scale.x = 0.3;
+				splash.alpha = 0.7;
+			}
+			mist.alpha = 0.14 + Math.sin(clock) * 0.05;
 			flashIn -= elapsed;
 			if (flashIn <= 0)
 			{

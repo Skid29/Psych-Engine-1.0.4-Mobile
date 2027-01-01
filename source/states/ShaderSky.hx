@@ -11,9 +11,9 @@ class ShaderSky extends FlxSprite
 	// arriba, horizonte, nube, centro de la nube
 	static final COLORS:Array<Array<Int>> = [
 		[0x4FA4F5, 0x8ECDFF, 0xFFFFFF, 0x6A9CF5],
-		[0x7A3D8F, 0xFF8A6A, 0xFFE3C4, 0xE0688C],
+		[0x5E6FC2, 0xFFC27E, 0xFFEBCB, 0xF0978C],
 		[0x150A33, 0x4A1F7A, 0x8E72C8, 0x4A3090],
-		[0x0D0B18, 0x2A2440, 0x6A6488, 0x39335A]
+		[0x161B30, 0x4B5878, 0x8791AE, 0x353E5E]
 	];
 	// altura, posición Y, tamaño de nube X, tamaño Y, velocidad
 	static final LAYERS:Array<Array<Float>> = [
@@ -103,7 +103,7 @@ class ShaderSky extends FlxSprite
 		}
 		show(back, bitmap, 4);
 		back.scale.x = 4 * ScreenFit.wide();
-		back.x = -640 * (ScreenFit.wide() - 1);
+		back.x = 0; // crece igual hacia los dos lados
 	}
 
 	function drawSun()

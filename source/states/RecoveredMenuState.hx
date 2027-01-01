@@ -140,7 +140,7 @@ class RecoveredMenuState extends RecoveredBase
 		shaderMenu = ShaderSky.enabled();
 		if (shaderMenu) buildShaderMenu();
 		else buildClassic();
-		profileBack = new FlxSprite(1110, 20).makeGraphic(140, 140, 0x99000000);
+		profileBack = GardenUI.box(1110, 20, 140, 140, 0xCC0B1E4A, 140);
 		add(profileBack);
 		profile = ProfileState.photo(ClientPrefs.data.profile, 1120, 25, 120);
 		add(profile);

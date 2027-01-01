@@ -55,6 +55,20 @@ class GardenUI
 		return 0xFFFC9681;
 	}
 
+	// Botón redondo de madera con flecha
+	public static function roundArrow(x:Float, y:Float, left:Bool):FlxSprite
+	{
+		var s = new FlxSprite(x, y).makeGraphic(120, 120, FlxColor.TRANSPARENT, false, 'roundArrow_$left');
+		FlxSpriteUtil.drawCircle(s, 60, 60, 60, 0xFF0B1E4A);
+		FlxSpriteUtil.drawCircle(s, 60, 60, 51, 0xFFB5784A);
+		FlxSpriteUtil.drawCircle(s, 52, 48, 30, 0x33FFFFFF);
+		var tip:Float = left ? 28 : 92;
+		var base:Float = left ? 78 : 42;
+		var points = [flixel.math.FlxPoint.get(tip, 60), flixel.math.FlxPoint.get(base, 30), flixel.math.FlxPoint.get(base, 90)];
+		FlxSpriteUtil.drawPolygon(s, points, 0xFFFF4B5C, {thickness: 7, color: 0xFF0B1E4A, jointStyle: openfl.display.JointStyle.ROUND});
+		return s;
+	}
+
 	// Letrero colgante de "seguro quieres salir" (SI en 340-600, NO en 680-940, y 390-490)
 	public static function exitSign(heading:String):Array<FlxSprite>
 	{

@@ -16,6 +16,7 @@ class ScreenFit
 		if (hooked) return;
 		hooked = true;
 		FlxG.signals.preDraw.add(update);
+		FlxG.signals.postUpdate.add(cameras);
 		FlxG.signals.postDraw.add(effects);
 		FlxG.stage.addChild(shade);
 		FlxG.stage.addChild(new DebugDisplay());
@@ -24,7 +25,7 @@ class ScreenFit
 		haxe.Timer.delay(RenderQuality.apply, 500);
 	}
 
-	static function update()
+	static function cameras()
 	{
 		var on = ClientPrefs.data.fullScreenStretch;
 		if (!on && !changed) return;
@@ -35,6 +36,12 @@ class ScreenFit
 			cam.setScale(cam.zoom / size, cam.zoom / size);
 		}
 		changed = on;
+	}
+
+	static function update()
+	{
+		cameras();
+		var on = ClientPrefs.data.fullScreenStretch;
 
 		// Las capas oscuras o de color de pantalla completa también se ensanchan
 		if (!on || FlxG.state == null) return;
@@ -117,7 +124,8 @@ class ScreenFit
 	{
 		var graphics = shade.graphics;
 		graphics.clear();
-		if (!ClientPrefs.data.fullScreenStretch) return;
+		// Solo en canciones: en los menús tapaba los lados de negro
+		if (!ClientPrefs.data.fullScreenStretch || !Std.isOfType(FlxG.state, PlayState)) return;
 
 		var color:Int = 0;
 		var alpha:Float = 0;

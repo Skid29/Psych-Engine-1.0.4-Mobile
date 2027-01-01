@@ -13,7 +13,8 @@ class ShaderSky extends FlxSprite
 		[0x4FA4F5, 0x8ECDFF, 0xFFFFFF, 0x6A9CF5],
 		[0x5E6FC2, 0xFFC27E, 0xFFEBCB, 0xF0978C],
 		[0x150A33, 0x4A1F7A, 0x8E72C8, 0x4A3090],
-		[0x161B30, 0x4B5878, 0x8791AE, 0x353E5E]
+		[0x161B30, 0x4B5878, 0x8791AE, 0x353E5E],
+		[0x8A468F, 0xF06A5E, 0xFFD2B8, 0xC4588C] // atardecer del stage
 	];
 	// altura, posición Y, tamaño de nube X, tamaño Y, velocidad
 	static final LAYERS:Array<Array<Float>> = [
@@ -22,6 +23,7 @@ class ShaderSky extends FlxSprite
 		[200, -20, 130, 70, 17]
 	];
 
+	public var screenSky:Bool = false; // cielo de un stage: fijo en la pantalla y sin sol propio
 	var back:FlxSprite;
 	var sun:FlxSprite;
 	var bands:Array<FlxSprite> = [];
@@ -162,8 +164,8 @@ class ShaderSky extends FlxSprite
 	override function draw()
 	{
 		back.cameras = sun.cameras = cameras;
-		back.draw();
-		sun.draw();
+		fixed(back);
+		if (!screenSky) sun.draw();
 		for (i in 0...3)
 		{
 			var band = bands[i];
@@ -172,9 +174,34 @@ class ShaderSky extends FlxSprite
 			for (copy in -1...2)
 			{
 				band.x = offsets[i] + copy * 1280;
-				band.draw();
+				fixed(band);
 			}
 		}
+	}
+
+	// En un stage la cámara tiene zoom: se compensa para que el cielo llene la pantalla
+	function fixed(s:FlxSprite)
+	{
+		if (!screenSky)
+		{
+			s.draw();
+			return;
+		}
+		var zoom = 1.03 / FlxG.camera.zoom;
+		var x = s.x;
+		var y = s.y;
+		var sx = s.scale.x;
+		var sy = s.scale.y;
+		var left = x - s.offset.x + s.origin.x * (1 - sx);
+		var top = y - s.offset.y + s.origin.y * (1 - sy);
+		s.scrollFactor.set();
+		s.scale.set(sx * zoom, sy * zoom);
+		s.x = 640 + (left - 640) * zoom + s.offset.x - s.origin.x * (1 - sx * zoom);
+		s.y = 360 + (top - 360) * zoom + s.offset.y - s.origin.y * (1 - sy * zoom);
+		s.draw();
+		s.x = x;
+		s.y = y;
+		s.scale.set(sx, sy);
 	}
 
 	override function destroy()

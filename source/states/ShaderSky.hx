@@ -14,7 +14,7 @@ class ShaderSky extends FlxSprite
 		[0x5E6FC2, 0xFFC27E, 0xFFEBCB, 0xF0978C],
 		[0x150A33, 0x4A1F7A, 0x8E72C8, 0x4A3090],
 		[0x161B30, 0x4B5878, 0x8791AE, 0x353E5E],
-		[0x8A468F, 0xF06A5E, 0xFFD2B8, 0xC4588C] // atardecer del stage
+		[0x081030, 0x213E78, 0x556FA6, 0x1E2E58] // noche azul de tormenta
 	];
 	// altura, posición Y, tamaño de nube X, tamaño Y, velocidad
 	static final LAYERS:Array<Array<Float>> = [
@@ -101,7 +101,7 @@ class ShaderSky extends FlxSprite
 		{
 			var color = mix(colors[1], colors[0], Math.max(0, Math.min(1, (150 - y) / 140)));
 			for (x in 0...320)
-				bitmap.setPixel(x, y, theme == 2 && y < 130 && FlxG.random.bool(0.25) ? 0xFFFFFF : color);
+				bitmap.setPixel(x, y, (theme == 2) && y < 130 && FlxG.random.bool(0.25) ? 0xFFFFFF : color);
 		}
 		show(back, bitmap, 4);
 		back.scale.x = 4 * ScreenFit.wide();
@@ -112,7 +112,7 @@ class ShaderSky extends FlxSprite
 	{
 		var bitmap = new BitmapData(160, 160, true, 0);
 		var light = theme == 2 ? 0xF2F0FF : 0xFFF6D0;
-		if (theme != 3)
+		if (theme < 3)
 			for (y in 0...160)
 				for (x in 0...160)
 				{
@@ -132,7 +132,7 @@ class ShaderSky extends FlxSprite
 		var grid = [for (i in 0...64 * 256) FlxG.random.float()];
 		var period = Std.int(Math.max(2, Math.round(width / (layer[2] / 2 * 2))));
 		var cellX = width / period;
-		var cover = theme == 3 ? 0.44 : 0.57;
+		var cover = theme >= 3 ? 0.43 : 0.57;
 		for (y in 0...height)
 		{
 			// Las nubes se desvanecen en los bordes de su franja
@@ -166,12 +166,13 @@ class ShaderSky extends FlxSprite
 		back.cameras = sun.cameras = cameras;
 		fixed(back);
 		if (!screenSky) sun.draw();
+		else if (theme == 2) fixed(sun); // la luna en la noche del stage
 		for (i in 0...3)
 		{
 			var band = bands[i];
 			band.cameras = cameras;
 			// Tres copias seguidas cubren también la pantalla completa
-			for (copy in -1...2)
+			for (copy in -2...2) // con dos a la izquierda no quedan cortes
 			{
 				band.x = offsets[i] + copy * 1280;
 				fixed(band);

@@ -164,6 +164,7 @@ class ShaderSky extends FlxSprite
 	override function draw()
 	{
 		back.cameras = sun.cameras = cameras;
+		back.alpha = sun.alpha = alpha; // para fundir un cielo sobre otro
 		fixed(back);
 		if (!screenSky) sun.draw();
 		else if (theme == 2) fixed(sun); // la luna en la noche del stage
@@ -171,6 +172,7 @@ class ShaderSky extends FlxSprite
 		{
 			var band = bands[i];
 			band.cameras = cameras;
+			band.alpha = alpha;
 			// Tres copias seguidas cubren también la pantalla completa
 			for (copy in -2...2) // con dos a la izquierda no quedan cortes
 			{

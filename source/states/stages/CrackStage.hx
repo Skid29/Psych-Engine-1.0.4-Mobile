@@ -11,17 +11,17 @@ import states.ScreenFit;
 class CrackStage extends BaseStage
 {
 	// Cámara: menos zoom = personajes más pequeños
-	static inline var ZOOM:Float = 0.63;
+	static inline var ZOOM:Float = 0.5;
 	static inline var CX:Float = 660;
 	static inline var CY:Float = 450;
 
 	// Posiciones en pantalla (1280x720), como en tu foto
-	static inline var DAD_X:Float = 309;
-	static inline var BF_X:Float = 972;
+	static inline var DAD_X:Float = 230;
+	static inline var BF_X:Float = 1060;
 	static inline var FEET:Float = 632;
 
-	static final TINT:Array<Int> = [0xFFFFFFFF, 0xFF7C84C4, 0xFF5E70A8]; // fondo
-	static final CHAR_TINT:Array<Int> = [0xFFFFFFFF, 0xFFAAB0E0, 0xFF93A4D8]; // personajes
+	static final TINT:Array<Int> = [0xFFFFFFFF, 0xFF7C84C4, 0xFF46568C]; // fondo
+	static final CHAR_TINT:Array<Int> = [0xFFFFFFFF, 0xFFAAB0E0, 0xFF7C8CC4]; // personajes
 
 	var folder:String;
 	var size:Float = 1;
@@ -50,6 +50,10 @@ class CrackStage extends BaseStage
 	var splashes:Array<FlxSprite> = [];
 	var rainSound:FlxSound;
 	var thunderIn:Float = 2;
+	var darkness:FlxSprite;
+	var rainAmount:Float = 0; // de pocas gotas (0) a muchas (1)
+	var sunPower:Float = 1; // 1 = sol encendido
+	var sunStart:Float = 0;
 
 	override function create()
 	{
@@ -61,20 +65,22 @@ class CrackStage extends BaseStage
 		{
 			centerX = 826;
 			centerY = 360;
-			size = Math.max(1, (1280 + ScreenFit.extra() * 2) / 1652) * 1.08 / ZOOM;
+			size = Math.max(1, (1280 + ScreenFit.extra() * 2) / 1652) * 1.16 / ZOOM; // margen para que la cámara se mueva
 		}
-		else size = 0.8 * 1.08 / ZOOM;
+		else size = 0.8 * 1.16 / ZOOM;
 
 		// Los tres cielos se preparan al empezar: así el cambio no da tirones
 		for (theme in [1, 2, 4])
 		{
 			var sky = new ShaderSky(theme);
 			sky.screenSky = true;
+			sky.alpha = skies.length == 0 ? 1 : 0;
 			sky.visible = skies.length == 0;
 			skies.push(sky);
 			add(sky);
 		}
 		sunPicture = picture('sol', 0.85);
+		sunStart = sunPicture.y;
 		picture('arboles', 0.94);
 		picture('jardin', 1);
 		plant('hoja1', wide ? 383 : 323, wide ? 718 : 812);
@@ -225,7 +231,7 @@ class CrackStage extends BaseStage
 
 	function makeRain()
 	{
-		for (i in 0...90)
+		for (i in 0...140)
 		{
 			var depth = i % 3;
 			var drop = new FlxSprite(FlxG.random.int(-250, 1620), FlxG.random.int(-60, 720));
@@ -245,28 +251,70 @@ class CrackStage extends BaseStage
 			insert(0, splash);
 			splashes.push(splash);
 		}
+		// Capa que oscurece la escena cuando llueve (queda detrás de las gotas)
+		darkness = new FlxSprite(-300, 0).makeGraphic(1880, 720, 0xFF030820);
+		darkness.alpha = 0;
+		darkness.cameras = [camHUD];
+		insert(0, darkness);
 	}
 
 	function setWeather(value:Int)
 	{
 		if (value == weather) return;
+		var before = weather;
 		weather = value;
-		camGame.flash(value == 2 ? 0xFFBFD4FF : 0xFF8890D0, 0.9);
-		for (i in 0...skies.length) skies[i].visible = i == value;
-		for (s in art) s.color = TINT[value];
-		sunPicture.visible = value == 0;
-		for (s in glow) s.visible = value == 0;
-		for (s in flares) s.visible = value == 0;
+		var time = value == 2 ? 2.0 : 3.5;
+
+		// El cielo nuevo aparece poco a poco encima del anterior
+		for (i in 1...skies.length)
+		{
+			var sky = skies[i];
+			var goal:Float = i <= value ? 1 : 0;
+			if (goal > 0) sky.visible = true;
+			FlxTween.cancelTweensOf(sky);
+			FlxTween.tween(sky, {alpha: goal}, time, {ease: FlxEase.sineInOut, onComplete: function(_) sky.visible = goal > 0});
+		}
+		for (s in art) FlxTween.color(s, time, s.color, TINT[value]);
 		for (who in [boyfriend, dad])
-			if (who != null) who.color = CHAR_TINT[value];
-		for (drop in drops) drop.visible = value == 2;
-		if (rainSound != null)
+			if (who != null) FlxTween.color(who, time, who.color, CHAR_TINT[value]);
+
+		// El sol se esconde (o vuelve a salir)
+		FlxTween.cancelTweensOf(sunPicture);
+		FlxTween.tween(sunPicture, {y: sunStart + (value == 0 ? 0 : 320 * size), alpha: value == 0 ? 1 : 0}, time, {ease: FlxEase.sineInOut});
+		FlxTween.num(sunPower, value == 0 ? 1 : 0, time, {ease: FlxEase.sineInOut}, function(v:Float) sunPower = v);
+		FlxTween.cancelTweensOf(darkness);
+		FlxTween.tween(darkness, {alpha: value == 2 ? 0.34 : 0}, 3);
+
+		if (rainSound != null && value != 2)
 		{
 			rainSound.stop();
 			rainSound = null;
 		}
-		if (value == 2 && Paths.fileExists('sounds/lluvia.ogg', AssetType.SOUND))
-			rainSound = FlxG.sound.play(Paths.sound('lluvia'), 0.4, true);
+		if (value == 2 && before != 2)
+		{
+			// Primero el trueno y después empiezan a caer las gotas
+			rainAmount = 0;
+			for (drop in drops) drop.y = FlxG.random.int(-720, -40);
+			thunder(1);
+			thunderIn = FlxG.random.float(7, 11);
+			if (Paths.fileExists('sounds/lluvia.ogg', AssetType.SOUND))
+			{
+				rainSound = FlxG.sound.play(Paths.sound('lluvia'), 0.5, true);
+				rainSound.fadeIn(6, 0, 0.5);
+			}
+		}
+		else if (value != 2)
+			for (drop in drops) drop.visible = false;
+		if (value != 2)
+			for (splash in splashes) splash.alpha = 0;
+	}
+
+	function thunder(volume:Float)
+	{
+		camGame.flash(0xAAC8D8FF, 0.7);
+		camGame.shake(0.004, 0.35);
+		var name = 'trueno' + FlxG.random.int(1, 3);
+		if (Paths.fileExists('sounds/' + name + '.ogg', AssetType.SOUND)) FlxG.sound.play(Paths.sound(name), volume);
 	}
 
 	// El script "clima.lua" manda el evento Clima con "noche" o "lluvia"
@@ -279,7 +327,7 @@ class CrackStage extends BaseStage
 	override function sectionHit()
 	{
 		var section = PlayState.SONG.notes[curSection];
-		if (section != null) camFollow.x = CX + (section.mustHitSection ? 28 : -28);
+		if (section != null) camFollow.x = CX + (section.mustHitSection ? 70 : -70) / ZOOM;
 	}
 
 	override function openSubState(SubState:flixel.FlxSubState)
@@ -299,20 +347,33 @@ class CrackStage extends BaseStage
 		for (i in 0...swaying.length)
 			swaying[i].angle = Math.sin(clock * (1.1 + i * 0.13) + i * 1.7) * 2.5;
 
-		if (weather == 0 && glow.length > 0)
+		if (glow.length > 0)
 		{
 			var pulse = Math.sin(clock * 1.6);
 			glow[1].angle = clock * 2.5;
 			glow[2].angle = 20 - clock * 3.5;
-			glow[1].alpha = 0.28 + pulse * 0.06;
-			glow[3].alpha = 0.75 + pulse * 0.06;
+			glow[0].alpha = 0.30 * sunPower;
+			glow[1].alpha = (0.28 + pulse * 0.06) * sunPower;
+			glow[2].alpha = 0.18 * sunPower;
+			glow[3].alpha = (0.75 + pulse * 0.06) * sunPower;
+			for (i in 0...flares.length) flares[i].alpha = FLARES[i][3] * sunPower;
 			moveFlares();
 		}
 		if (weather != 2) return;
 
+		// Empieza con pocas gotas y en unos segundos llueve fuerte
+		rainAmount = Math.min(1, rainAmount + elapsed / 8);
+		var active = Std.int(6 + rainAmount * rainAmount * (drops.length - 6));
 		for (i in 0...drops.length)
 		{
 			var drop = drops[i];
+			// las gotas se activan repartidas entre las tres distancias
+			if ((i * 37) % drops.length >= active) { drop.visible = false; continue; }
+			if (!drop.visible)
+			{
+				drop.visible = true;
+				drop.setPosition(FlxG.random.int(-150, 1720), FlxG.random.int(-400, -40));
+			}
 			var speed = 650 + (i % 3) * 320 + (i % 5) * 40;
 			drop.x -= speed * 0.19 * elapsed;
 			drop.y += speed * elapsed;
@@ -321,17 +382,15 @@ class CrackStage extends BaseStage
 		for (splash in splashes)
 		{
 			splash.alpha -= elapsed * 2.5;
-			if (splash.alpha > 0 || !FlxG.random.bool(6)) continue;
+			if (splash.alpha > 0 || !FlxG.random.bool(6 * rainAmount)) continue;
 			splash.setPosition(FlxG.random.int(-200, 1450), FlxG.random.int(600, 712));
 			splash.alpha = 0.6;
 		}
 		thunderIn -= elapsed;
 		if (thunderIn <= 0)
 		{
-			thunderIn = FlxG.random.float(5, 10);
-			camGame.flash(0x88C8D8FF, 0.5);
-			var name = 'trueno' + FlxG.random.int(1, 3);
-			if (Paths.fileExists('sounds/' + name + '.ogg', AssetType.SOUND)) FlxG.sound.play(Paths.sound(name), 0.8);
+			thunderIn = FlxG.random.float(6, 11);
+			thunder(0.8);
 		}
 	}
 
